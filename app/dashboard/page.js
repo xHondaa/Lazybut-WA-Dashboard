@@ -656,35 +656,62 @@ function MessageThread({ conversation }) {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-                {displayMessages.map((msg) => {
+                {displayMessages.map((msg, idx) => {
+                    const msgDate = new Date(msg.timestamp);
+                    const msgDay = msgDate.toDateString();
+                    const prevDay = idx > 0 ? new Date(displayMessages[idx - 1].timestamp).toDateString() : null;
+                    const showDateSeparator = msgDay !== prevDay;
+
+                    const today = new Date();
+                    const yesterday = new Date(today);
+                    yesterday.setDate(yesterday.getDate() - 1);
+
+                    let dateLabel;
+                    if (msgDay === today.toDateString()) {
+                        dateLabel = 'Today';
+                    } else if (msgDay === yesterday.toDateString()) {
+                        dateLabel = 'Yesterday';
+                    } else {
+                        dateLabel = msgDate.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+                    }
+
                     const msgReactions = msg.message_id ? reactionsMap[msg.message_id] : null;
                     const hasReactions = msgReactions && msgReactions.length > 0;
                     return (
-                        <div key={msg.id} className={`${hasReactions ? 'mb-5' : 'mb-3'} flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
-                            <div className="relative">
-                                <div className={`max-w-xs px-4 py-2 rounded-lg shadow-sm ${
-                                    msg.direction === 'outbound'
-                                        ? 'bg-emerald-500 text-white'
-                                        : msg.message_type === 'button'
-                                            ? 'bg-blue-50 text-gray-800 border border-blue-200'
-                                            : 'bg-white text-gray-800 border border-gray-200'
-                                }`}>
-                                    <div className="break-words">{getMessageContent(msg)}</div>
-                                    <div className={`flex items-center justify-end gap-1 text-xs mt-1 ${msg.direction === 'outbound' ? 'text-emerald-100' : 'text-gray-500'}`}>
-                                        <span>{new Date(msg.timestamp).toLocaleTimeString('en-US')}</span>
-                                        {msg.direction === 'outbound' && <MessageStatus status={msg.status || 'sent'} />}
-                                    </div>
+                        <div key={msg.id}>
+                            {showDateSeparator && (
+                                <div className="flex items-center justify-center my-4">
+                                    <span className="bg-white text-gray-500 text-xs px-3 py-1 rounded-lg shadow-sm border border-gray-100">
+                                        {dateLabel}
+                                    </span>
                                 </div>
-                                {hasReactions && (
-                                    <div className={`absolute -bottom-3 ${msg.direction === 'outbound' ? 'left-1' : 'right-1'} bg-white rounded-full px-1.5 py-0.5 shadow-md border border-gray-100 text-sm leading-none`}>
-                                        {[...new Set(msgReactions)].map((emoji, i) => (
-                                            <span key={i}>{emoji}</span>
-                                        ))}
-                                        {msgReactions.length > 1 && (
-                                            <span className="text-xs text-gray-500 ml-0.5">{msgReactions.length}</span>
-                                        )}
+                            )}
+                            <div className={`${hasReactions ? 'mb-5' : 'mb-3'} flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
+                                <div className="relative">
+                                    <div className={`max-w-xs px-4 py-2 rounded-lg shadow-sm ${
+                                        msg.direction === 'outbound'
+                                            ? 'bg-emerald-500 text-white'
+                                            : msg.message_type === 'button'
+                                                ? 'bg-blue-50 text-gray-800 border border-blue-200'
+                                                : 'bg-white text-gray-800 border border-gray-200'
+                                    }`}>
+                                        <div className="break-words">{getMessageContent(msg)}</div>
+                                        <div className={`flex items-center justify-end gap-1 text-xs mt-1 ${msg.direction === 'outbound' ? 'text-emerald-100' : 'text-gray-500'}`}>
+                                            <span>{msgDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                                            {msg.direction === 'outbound' && <MessageStatus status={msg.status || 'sent'} />}
+                                        </div>
                                     </div>
-                                )}
+                                    {hasReactions && (
+                                        <div className={`absolute -bottom-3 ${msg.direction === 'outbound' ? 'left-1' : 'right-1'} bg-white rounded-full px-1.5 py-0.5 shadow-md border border-gray-100 text-sm leading-none`}>
+                                            {[...new Set(msgReactions)].map((emoji, i) => (
+                                                <span key={i}>{emoji}</span>
+                                            ))}
+                                            {msgReactions.length > 1 && (
+                                                <span className="text-xs text-gray-500 ml-0.5">{msgReactions.length}</span>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     );
