@@ -652,7 +652,7 @@ function MessageThread({ conversation }) {
                     Reconfirm 🔁
                 </button>
                 <button
-                    onClick={() => handleSendTemplate('order_returned_en', { name: conversation.name?.split(' ')[0] || '' })}
+                    onClick={() => handleSendTemplate('order_returned_en', { name: conversation.name?.split(' ')[0] || 'there' })}
                     disabled={sendingTemplate}
                     className="px-3 py-1.5 text-sm bg-red-500 text-white rounded hover:bg-red-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
                 >
