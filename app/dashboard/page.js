@@ -107,7 +107,7 @@ export default function Dashboard() {
             // Process ALL docs, not just changes
             snapshot.docs.forEach((doc) => {
                 const data = doc.data();
-                const phone = data.customer;
+                const phone = data.customer?.replace('+', '');
                 if (!phone) return;
                 if (data.message_type === 'reaction') return;
 
@@ -132,7 +132,7 @@ export default function Dashboard() {
 
                     if (data.direction === 'inbound') {
                         if ('Notification' in window && Notification.permission === 'granted') {
-                            const phone = data.customer;
+                            const phone = data.customer?.replace('+', '');
                             const messageText = data.text ||
                                 (data.message_type === 'button' ? `🔘 ${data.button_title}` :
                                     (data.message_type === 'image' ? '📷 Image' :
@@ -212,7 +212,7 @@ export default function Dashboard() {
         Object.entries(lastMessageByPhone).forEach(([phone, data]) => {
             if (!orderPhones.has(phone)) {
                 result.push({
-                    phone,
+                    phone: phone,
                     phone_e164: `+${phone}`,
                     name: null,
                     orders: [],
