@@ -5,6 +5,78 @@ import { collection, query, orderBy, onSnapshot, where, limit, getDocs, startAft
 import { db } from '@/lib/firebase';
 import { getTemplateContent } from '@/lib/templates';
 
+function MessageStatus({ status, className = '' }) {
+    if (!status) return null;
+
+    const icons = {
+        pending: (
+            <svg viewBox="0 0 16 15" width="14" height="14" fill="currentColor" className={`text-emerald-200 ${className}`}>
+                <path d="M8 1.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM0 7.5a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z"/>
+                <path d="M8 3.5v4l3 1.5-.5 1L7 8V3.5h1Z"/>
+            </svg>
+        ),
+        sent: (
+            <svg viewBox="0 0 16 15" width="14" height="14" fill="currentColor" className={`text-emerald-200 ${className}`}>
+                <path d="M10.91 3.316l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        delivered: (
+            <svg viewBox="0 0 16 15" width="14" height="14" fill="currentColor" className={`text-emerald-200 ${className}`}>
+                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        read: (
+            <svg viewBox="0 0 16 15" width="14" height="14" fill="currentColor" className={`text-sky-300 ${className}`}>
+                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        failed: (
+            <svg viewBox="0 0 16 15" width="14" height="14" fill="currentColor" className={`text-red-300 ${className}`}>
+                <path d="M8 1.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM0 7.5a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z"/>
+                <path d="M7 4h2v5H7V4Zm0 6h2v2H7v-2Z"/>
+            </svg>
+        ),
+    };
+
+    return icons[status] || icons.pending;
+}
+
+function ConversationStatusIcon({ status }) {
+    if (!status) return null;
+
+    const icons = {
+        pending: (
+            <svg viewBox="0 0 16 15" width="12" height="12" fill="currentColor" className="text-gray-400 inline">
+                <path d="M8 1.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM0 7.5a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z"/>
+                <path d="M8 3.5v4l3 1.5-.5 1L7 8V3.5h1Z"/>
+            </svg>
+        ),
+        sent: (
+            <svg viewBox="0 0 16 15" width="12" height="12" fill="currentColor" className="text-gray-400 inline">
+                <path d="M10.91 3.316l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        delivered: (
+            <svg viewBox="0 0 16 15" width="12" height="12" fill="currentColor" className="text-gray-400 inline">
+                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        read: (
+            <svg viewBox="0 0 16 15" width="12" height="12" fill="currentColor" className="text-sky-500 inline">
+                <path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+            </svg>
+        ),
+        failed: (
+            <svg viewBox="0 0 16 15" width="12" height="12" fill="currentColor" className="text-red-400 inline">
+                <path d="M8 1.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM0 7.5a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z"/>
+                <path d="M7 4h2v5H7V4Zm0 6h2v2H7v-2Z"/>
+            </svg>
+        ),
+    };
+
+    return icons[status] || icons.sent;
+}
+
 export default function Dashboard() {
     const [conversations, setConversations] = useState([]); // Changed from orders to conversations
     const [selectedConversation, setSelectedConversation] = useState(null);
@@ -12,6 +84,7 @@ export default function Dashboard() {
     const [lastByPhone, setLastByPhone] = useState({});
     const [lastMessageByPhone, setLastMessageByPhone] = useState({});
     const [loading, setLoading] = useState(false);
+    const [activeTab, setActiveTab] = useState('orders');
 
     // Request notification permission on load
     useEffect(() => {
@@ -36,6 +109,7 @@ export default function Dashboard() {
                 const data = doc.data();
                 const phone = data.customer;
                 if (!phone) return;
+                if (data.message_type === 'reaction') return;
 
                 const ts = data.created_at?.toDate ? data.created_at.toDate().getTime() : new Date(data.timestamp).getTime();
                 if (!Number.isFinite(ts)) return;
@@ -45,7 +119,8 @@ export default function Dashboard() {
                         timestamp: ts,
                         text: data.text || (data.message_type === 'button' ? `🔘 ${data.button_title}` : (data.message_type === 'template' ? `📋 ${data.template_name}` : (data.message_type === 'image' ? '📷 Image' : (data.message_type === 'video' ? '🎥 Video' : (data.message_type === 'audio' || data.message_type === 'voice' ? '🎤 Voice message' : `[${data.message_type}]`))))),
                         direction: data.direction,
-                        order_number: data.order_number
+                        order_number: data.order_number,
+                        status: data.status || null
                     };
                 }
             });
@@ -130,6 +205,24 @@ export default function Dashboard() {
         loadOrders();
     }, []);
 
+    // Build orderless conversations from messages that have no matching order
+    const orderlessConversations = useMemo(() => {
+        const orderPhones = new Set(conversations.map(c => c.phone));
+        const result = [];
+        Object.entries(lastMessageByPhone).forEach(([phone, data]) => {
+            if (!orderPhones.has(phone)) {
+                result.push({
+                    phone,
+                    phone_e164: `+${phone}`,
+                    name: null,
+                    orders: [],
+                    latestOrder: null
+                });
+            }
+        });
+        return result;
+    }, [conversations, lastMessageByPhone]);
+
     const displayConversations = useMemo(() => {
         const toMillis = (ts) => {
             if (!ts) return 0;
@@ -137,7 +230,9 @@ export default function Dashboard() {
             return new Date(ts).getTime() || 0;
         };
 
-        return conversations
+        const source = activeTab === 'orders' ? conversations : orderlessConversations;
+
+        return source
             .filter((conv) => {
                 if (!search) return true;
                 const searchLower = search.toLowerCase();
@@ -148,12 +243,11 @@ export default function Dashboard() {
                 );
             })
             .sort((a, b) => {
-                // Sort by last message time if exists, otherwise by latest order
-                const aLast = lastByPhone[a.phone] || toMillis(a.latestOrder.confirmation_sent_at);
-                const bLast = lastByPhone[b.phone] || toMillis(b.latestOrder.confirmation_sent_at);
+                const aLast = lastByPhone[a.phone] || (a.latestOrder ? toMillis(a.latestOrder.confirmation_sent_at) : 0);
+                const bLast = lastByPhone[b.phone] || (b.latestOrder ? toMillis(b.latestOrder.confirmation_sent_at) : 0);
                 return bLast - aLast;
             });
-    }, [conversations, search, lastByPhone]);
+    }, [conversations, orderlessConversations, activeTab, search, lastByPhone]);
 
     return (
         <div className="flex h-screen bg-gray-50">
@@ -168,6 +262,28 @@ export default function Dashboard() {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
+                    </div>
+                    <div className="flex mt-3 gap-1">
+                        <button
+                            onClick={() => setActiveTab('orders')}
+                            className={`flex-1 py-1.5 text-sm font-medium rounded-lg transition-colors ${
+                                activeTab === 'orders'
+                                    ? 'bg-white text-emerald-700'
+                                    : 'text-emerald-100 hover:bg-emerald-500'
+                            }`}
+                        >
+                            Orders ({conversations.length})
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('messages')}
+                            className={`flex-1 py-1.5 text-sm font-medium rounded-lg transition-colors ${
+                                activeTab === 'messages'
+                                    ? 'bg-white text-emerald-700'
+                                    : 'text-emerald-100 hover:bg-emerald-500'
+                            }`}
+                        >
+                            Messages ({orderlessConversations.length})
+                        </button>
                     </div>
                 </div>
 
@@ -186,14 +302,17 @@ export default function Dashboard() {
                             >
                                 <div className="font-semibold text-gray-900">{conv.name || conv.phone_e164}</div>
                                 <div className="text-sm text-gray-600">
-                                    {conv.orders.length} order{conv.orders.length > 1 ? 's' : ''} • {conv.phone_e164}
+                                    {conv.orders.length > 0
+                                        ? `${conv.orders.length} order${conv.orders.length > 1 ? 's' : ''} • ${conv.phone_e164}`
+                                        : conv.phone_e164
+                                    }
                                 </div>
                                 {lastMsg && (
-                                    <div className={`text-xs mt-1 truncate ${
+                                    <div className={`flex items-center gap-1 text-xs mt-1 truncate ${
                                         lastMsg.direction === 'outbound' ? 'text-gray-500' : 'text-gray-700 font-medium'
                                     }`}>
-                                        {lastMsg.direction === 'outbound' && '✓ '}
-                                        {lastMsg.text}
+                                        {lastMsg.direction === 'outbound' && <ConversationStatusIcon status={lastMsg.status || 'sent'} />}
+                                        <span className="truncate">{lastMsg.text}</span>
                                     </div>
                                 )}
                             </div>
@@ -289,11 +408,32 @@ function MessageThread({ conversation }) {
         };
     }, [conversation?.phone]);
 
+    // Separate reactions from regular messages and build a lookup map
+    const { displayMessages, reactionsMap } = useMemo(() => {
+        const reactions = {};
+        const regular = [];
+
+        for (const msg of messages) {
+            if (msg.message_type === 'reaction' && msg.raw?.reaction?.message_id) {
+                const targetId = msg.raw.reaction.message_id;
+                const emoji = msg.raw.reaction.emoji;
+                if (emoji) {
+                    if (!reactions[targetId]) reactions[targetId] = [];
+                    reactions[targetId].push(emoji);
+                }
+            } else {
+                regular.push(msg);
+            }
+        }
+
+        return { displayMessages: regular, reactionsMap: reactions };
+    }, [messages]);
+
     useEffect(() => {
-        if (messages.length > 0) {
+        if (displayMessages.length > 0) {
             scrollToBottom();
         }
-    }, [messages.length]);
+    }, [displayMessages.length]);
 
     const getMessageContent = (msg) => {
         // Handle images
@@ -488,9 +628,11 @@ function MessageThread({ conversation }) {
             <div className="p-4 bg-emerald-600 border-b border-emerald-700">
                 <div className="font-semibold text-white">{conversation.name || conversation.phone_e164}</div>
                 <div className="text-sm text-emerald-100">{conversation.phone_e164}</div>
-                <div className="text-xs text-emerald-200 mt-1">
-                    Orders: {conversation.orders.map(o => `#${o.order_number}`).join(', ')}
-                </div>
+                {conversation.orders.length > 0 && (
+                    <div className="text-xs text-emerald-200 mt-1">
+                        Orders: {conversation.orders.map(o => `#${o.order_number}`).join(', ')}
+                    </div>
+                )}
             </div>
 
             {/* Quick Templates Bar */}
@@ -514,25 +656,39 @@ function MessageThread({ conversation }) {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-                {messages.map((msg) => (
-                    <div key={msg.id} className={`mb-3 flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-xs px-4 py-2 rounded-lg shadow-sm ${
-                            msg.direction === 'outbound'
-                                ? 'bg-emerald-500 text-white'
-                                : msg.message_type === 'button'
-                                    ? 'bg-blue-50 text-gray-800 border border-blue-200'
-                                    : 'bg-white text-gray-800 border border-gray-200'
-                        }`}>
-                            <div className="break-words">{getMessageContent(msg)}</div>
-                            <div className={`text-xs mt-1 ${msg.direction === 'outbound' ? 'text-emerald-100' : 'text-gray-500'}`}>
-                                {new Date(msg.timestamp).toLocaleTimeString('en-US')}
+                {displayMessages.map((msg) => {
+                    const msgReactions = msg.message_id ? reactionsMap[msg.message_id] : null;
+                    const hasReactions = msgReactions && msgReactions.length > 0;
+                    return (
+                        <div key={msg.id} className={`${hasReactions ? 'mb-5' : 'mb-3'} flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
+                            <div className="relative">
+                                <div className={`max-w-xs px-4 py-2 rounded-lg shadow-sm ${
+                                    msg.direction === 'outbound'
+                                        ? 'bg-emerald-500 text-white'
+                                        : msg.message_type === 'button'
+                                            ? 'bg-blue-50 text-gray-800 border border-blue-200'
+                                            : 'bg-white text-gray-800 border border-gray-200'
+                                }`}>
+                                    <div className="break-words">{getMessageContent(msg)}</div>
+                                    <div className={`flex items-center justify-end gap-1 text-xs mt-1 ${msg.direction === 'outbound' ? 'text-emerald-100' : 'text-gray-500'}`}>
+                                        <span>{new Date(msg.timestamp).toLocaleTimeString('en-US')}</span>
+                                        {msg.direction === 'outbound' && <MessageStatus status={msg.status || 'sent'} />}
+                                    </div>
+                                </div>
+                                {hasReactions && (
+                                    <div className={`absolute -bottom-3 ${msg.direction === 'outbound' ? 'left-1' : 'right-1'} bg-white rounded-full px-1.5 py-0.5 shadow-md border border-gray-100 text-sm leading-none`}>
+                                        {[...new Set(msgReactions)].map((emoji, i) => (
+                                            <span key={i}>{emoji}</span>
+                                        ))}
+                                        {msgReactions.length > 1 && (
+                                            <span className="text-xs text-gray-500 ml-0.5">{msgReactions.length}</span>
+                                        )}
+                                    </div>
+                                )}
                             </div>
-                            {msg.direction === 'outbound' && msg.status && (
-                                <div className="text-xs mt-1 text-emerald-100 capitalize">{msg.status}</div>
-                            )}
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
                 <div ref={messagesEndRef} />
             </div>
 
