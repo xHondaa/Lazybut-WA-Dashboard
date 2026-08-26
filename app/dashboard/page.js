@@ -142,7 +142,7 @@ export default function Dashboard() {
 
                             new Notification('New WhatsApp Message', {
                                 body: `From +${phone}: ${messageText.substring(0, 100)}`,
-                                icon: '/whatsapp-icon.png',
+                                icon: '/favicon.ico',
                                 tag: phone,
                             });
                         }
