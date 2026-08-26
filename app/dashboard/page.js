@@ -653,11 +653,8 @@ function MessageThread({ conversation }) {
                 </button>
                 <button
                     onClick={() => {
-                        let name = conversation.name?.split(' ')[0];
-                        if (!name) {
-                            name = prompt('Enter customer name:');
-                            if (!name) return;
-                        }
+                        const name = prompt('Enter customer name:', conversation.name?.split(' ')[0] || '');
+                        if (!name) return;
                         handleSendTemplate('order_returned_en', { name });
                     }}
                     disabled={sendingTemplate}
