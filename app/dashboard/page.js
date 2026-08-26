@@ -566,7 +566,7 @@ function MessageThread({ conversation }) {
         return `[${msg.message_type || 'Unknown message type'}]`;
     };
 
-    const handleSendTemplate = async (templateName) => {
+    const handleSendTemplate = async (templateName, variables = {}) => {
         if (sendingTemplate) return;
 
         setSendingTemplate(true);
@@ -578,7 +578,7 @@ function MessageThread({ conversation }) {
                 body: JSON.stringify({
                     phone: conversation.phone_e164,
                     templateName: templateName,
-                    variables: {}, // No variables for missing_location
+                    variables: variables,
                     order_number: conversation.orders[0]?.order_number || null
                 })
             });
@@ -651,7 +651,13 @@ function MessageThread({ conversation }) {
                 >
                     Reconfirm 🔁
                 </button>
-                {/* Add more template buttons here as needed */}
+                <button
+                    onClick={() => handleSendTemplate('order_returned_en', { name: conversation.name?.split(' ')[0] || '' })}
+                    disabled={sendingTemplate}
+                    className="px-3 py-1.5 text-sm bg-red-500 text-white rounded hover:bg-red-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                >
+                    Returned Order 📦
+                </button>
             </div>
 
             {/* Messages */}
