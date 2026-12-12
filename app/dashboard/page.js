@@ -250,9 +250,9 @@ export default function Dashboard() {
     }, [conversations, orderlessConversations, activeTab, search, lastByPhone]);
 
     return (
-        <div className="flex h-screen bg-gray-50">
+        <div className="flex flex-col md:flex-row h-screen bg-gray-50">
             {/* Conversations list */}
-            <div className="w-1/3 bg-white border-r border-gray-200 overflow-y-auto">
+            <div className={`${selectedConversation ? 'hidden md:block' : 'block'} w-full md:w-1/3 bg-white border-r border-gray-200 overflow-y-auto`}>
                 <div className="p-4 border-b border-gray-200 bg-emerald-600">
                     <h1 className="text-xl font-bold text-white">Conversations</h1>
                     <div className="mt-3">
@@ -322,11 +322,12 @@ export default function Dashboard() {
             </div>
 
             {/* Message thread */}
-            <div className="w-2/3 flex flex-col bg-gray-50">
+            <div className={`${selectedConversation ? 'flex' : 'hidden md:flex'} w-full md:w-2/3 flex-col bg-gray-50 flex-1`}>
                 {selectedConversation ? (
                     <MessageThread
                         key={selectedConversation.phone}
                         conversation={selectedConversation}
+                        onBack={() => setSelectedConversation(null)}
                     />
                 ) : (
                     <div className="flex-1 flex items-center justify-center text-gray-400">
@@ -338,7 +339,7 @@ export default function Dashboard() {
     );
 }
 
-function MessageThread({ conversation }) {
+function MessageThread({ conversation, onBack }) {
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const [sending, setSending] = useState(false);
@@ -626,37 +627,49 @@ function MessageThread({ conversation }) {
         <>
             {/* Header */}
             <div className="p-4 bg-emerald-600 border-b border-emerald-700">
-                <div className="font-semibold text-white">{conversation.name || conversation.phone_e164}</div>
-                <div className="text-sm text-emerald-100">{conversation.phone_e164}</div>
-                {conversation.orders.length > 0 && (
-                    <div className="text-xs text-emerald-200 mt-1">
-                        Orders: {conversation.orders.map(o => `#${o.order_number}`).join(', ')}
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={onBack}
+                        className="md:hidden p-1 -ml-1 text-white hover:bg-emerald-500 rounded"
+                    >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                    <div className="flex-1 min-w-0">
+                        <div className="font-semibold text-white truncate">{conversation.name || conversation.phone_e164}</div>
+                        <div className="text-sm text-emerald-100">{conversation.phone_e164}</div>
+                        {conversation.orders.length > 0 && (
+                            <div className="text-xs text-emerald-200 mt-1 truncate">
+                                Orders: {conversation.orders.map(o => `#${o.order_number}`).join(', ')}
+                            </div>
+                        )}
                     </div>
-                )}
+                </div>
             </div>
 
             {/* Quick Templates Bar */}
-            <div className="p-3 bg-amber-50 border-b border-amber-200 flex gap-2 overflow-x-auto">
+            <div className="p-2 md:p-3 bg-amber-50 border-b border-amber-200 flex gap-2 overflow-x-auto scrollbar-hide">
                 <button
                     onClick={() => handleSendTemplate('missing_location')}
                     disabled={sendingTemplate}
-                    className="px-3 py-1.5 text-sm bg-amber-500 text-white rounded hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                    className="px-2.5 md:px-3 py-1.5 text-xs md:text-sm bg-amber-500 text-white rounded-lg hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors flex-shrink-0"
                 >
-                    📍 Missing Address
+                    📍 Address
                 </button>
                 <button
                     onClick={() => handleSendTemplate('order_reconfirm_en')}
                     disabled={sendingTemplate}
-                    className="px-3 py-1.5 text-sm bg-amber-500 text-white rounded hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                    className="px-2.5 md:px-3 py-1.5 text-xs md:text-sm bg-amber-500 text-white rounded-lg hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors flex-shrink-0"
                 >
-                    Reconfirm 🔁
+                    🔁 Reconfirm
                 </button>
                 <button
                     onClick={() => handleSendTemplate('order_returned_en')}
                     disabled={sendingTemplate}
-                    className="px-3 py-1.5 text-sm bg-red-500 text-white rounded hover:bg-red-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                    className="px-2.5 md:px-3 py-1.5 text-xs md:text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:bg-gray-300 disabled:cursor-not-allowed whitespace-nowrap transition-colors flex-shrink-0"
                 >
-                    Returned Order 📦
+                    📦 Returned
                 </button>
             </div>
 
@@ -726,22 +739,30 @@ function MessageThread({ conversation }) {
             </div>
 
             {/* Message input */}
-            <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-gray-200">
-                <div className="flex gap-2">
-                    <input
-                        type="text"
+            <form onSubmit={handleSendMessage} className="p-3 md:p-4 bg-white border-t border-gray-200">
+                <div className="flex gap-2 items-end">
+                    <textarea
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                if (newMessage.trim() && !sending) {
+                                    handleSendMessage(e);
+                                }
+                            }
+                        }}
                         placeholder="Type a message..."
                         disabled={sending}
-                        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-100"
+                        rows={2}
+                        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-100 resize-none"
                     />
                     <button
                         type="submit"
                         disabled={!newMessage.trim() || sending}
-                        className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                        className="px-4 md:px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors h-fit"
                     >
-                        {sending ? 'Sending...' : 'Send'}
+                        {sending ? '...' : 'Send'}
                     </button>
                 </div>
             </form>
