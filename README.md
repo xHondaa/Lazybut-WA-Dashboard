@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Lazybut WhatsApp inbox
 
-## Getting Started
+Next.js 16 app for the WhatsApp order confirmation team. Reads chats and orders
+from Firebase, sends through the Railway WhatsApp app.
 
-First, run the development server:
+## Screens
+- `/login` sign in, forgot password, reset link sent (Firebase Auth, email and password, no sign-up)
+- `/dashboard` inbox, chat, order panel, template picker
+- `/dashboard/templates` template maker: write a template, preview it, send it to Meta for review
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup before going live
+1. Firebase console, Authentication, Sign-in method: turn on Email/Password.
+2. Authentication, Settings, User actions: turn OFF "Enable create (sign-up)". Otherwise anyone with the public API key can make an account.
+3. Authentication, Users: add each team member (email and password).
+4. Vercel env vars (Production):
+   - `ALLOWED_EMAILS` (optional, comma separated). Only these emails can send messages.
+   - `WHATSAPP_BUSINESS_ACCOUNT_ID` and `WHATSAPP_ACCESS_TOKEN` for the template maker. Same token the Railway app uses; needs `whatsapp_business_management`.
+5. The existing `NEXT_PUBLIC_FIREBASE_*` and `RAILWAY_API_URL` stay as they are.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The send APIs now check the signed-in user's Firebase token. The old basic-auth
+password in `proxy.js` is removed.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local testing
+Run the Firebase Auth and Firestore emulators, then start the app with
+`NEXT_PUBLIC_USE_FIREBASE_EMULATORS=1` in `.env.local`. Never set that in Vercel.
