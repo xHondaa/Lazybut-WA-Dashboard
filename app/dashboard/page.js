@@ -375,6 +375,7 @@ function Dashboard() {
             {selectedConv && (
                 <aside className="hidden lg:block w-[340px] xl:w-[360px] shrink-0 border-l border-line overflow-y-auto">
                     <OrderPanel
+                        key={selectedConv.phone}
                         conversation={selectedConv}
                         messages={threadMessages}
                         status={selectedRow?.status}
@@ -394,6 +395,7 @@ function Dashboard() {
             >
                 {selectedConv && (
                     <OrderPanel
+                        key={selectedConv.phone}
                         conversation={selectedConv}
                         messages={threadMessages}
                         status={selectedRow?.status}
@@ -408,7 +410,7 @@ function Dashboard() {
                 open={picker.open}
                 onClose={closeTemplates}
                 modalOnDesktop
-                className="md:w-[480px] md:rounded-2xl"
+                className="md:w-[480px] md:rounded-sheet"
                 label="Send a template"
             >
                 <TemplatePicker

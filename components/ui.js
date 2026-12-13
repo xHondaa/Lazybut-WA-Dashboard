@@ -33,7 +33,7 @@ export function StatusBadge({ status }) {
     if (!s) return null;
     return (
         <span
-            className="trim inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
+            className="trim inline-flex items-center h-5 px-1.5 rounded-badge text-[11px] font-medium whitespace-nowrap"
             style={{ background: s.bg, color: s.fg }}
         >
             <span>{s.label}</span>
@@ -49,7 +49,7 @@ export function PaymentBadge({ type, notReceived = false }) {
         : { background: p.bg, color: p.fg };
     return (
         <span
-            className="trim inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
+            className="trim inline-flex items-center gap-1 h-5 px-1.5 rounded-badge text-[11px] font-medium whitespace-nowrap"
             style={style}
         >
             <Icon name={notReceived ? 'hourglass_top' : p.icon} size={12} animate="none" />
@@ -61,14 +61,14 @@ export function PaymentBadge({ type, notReceived = false }) {
 export function OrderChip({ number }) {
     if (!number) return null;
     return (
-        <span className="trim inline-flex items-center h-5 px-1.5 rounded-md bg-surface text-[11px] font-medium text-zinc-600 whitespace-nowrap">
+        <span className="trim inline-flex items-center h-5 px-1.5 rounded-badge bg-surface text-[11px] font-medium text-zinc-600 whitespace-nowrap">
             <span>#BUT{number}</span>
         </span>
     );
 }
 
 export function IconButton({ icon, label, onClick, href, className = '', size = 20, ...rest }) {
-    const cls = `h-9 w-9 inline-flex items-center justify-center rounded-[10px] border border-line bg-white text-foreground hover:bg-surface transition-colors ${className}`;
+    const cls = `h-9 w-9 inline-flex items-center justify-center rounded-control border border-line bg-white text-foreground hover:bg-surface transition-colors ${className}`;
     if (href) {
         return (
             <a href={href} aria-label={label} title={label} className={cls} data-press {...rest}>
@@ -94,7 +94,7 @@ export function Toast({ text, tone = 'success' }) {
         <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-50" role="status" aria-live="polite">
             <div
                 data-state={state}
-                className="toast flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-3 text-sm font-medium shadow-lg"
+                className="toast flex items-center gap-2 rounded-card bg-zinc-900 text-white px-4 py-3 text-small font-medium shadow-float"
             >
                 <Icon
                     name={t === 'error' ? 'error' : 'check_circle'}
@@ -105,5 +105,43 @@ export function Toast({ text, tone = 'success' }) {
                 {text || last.text}
             </div>
         </div>
+    );
+}
+
+// Generic 20px badge. Text is trimmed to cap height so it sits centered.
+export function Badge({ bg, fg, children }) {
+    return (
+        <span
+            className="trim inline-flex items-center h-5 px-1.5 rounded-badge text-[11px] font-medium whitespace-nowrap"
+            style={{ background: bg, color: fg }}
+        >
+            <span>{children}</span>
+        </span>
+    );
+}
+
+// Square product photo from Shopify. Radius follows the design system:
+// 10 for 40px and up, 6 below. Falls back to an image icon.
+export function ProductThumb({ src, alt = '', size = 48 }) {
+    const [failed, setFailed] = useState(false);
+    const radius = size >= 40 ? 10 : 6;
+    const box = { width: size, height: size, borderRadius: radius };
+    if (!src || failed) {
+        return (
+            <div className="shrink-0 bg-surface text-zinc-400 flex items-center justify-center" style={box}>
+                <Icon name="image" size={Math.round(size * 0.42)} animate="none" />
+            </div>
+        );
+    }
+    return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="shrink-0 bg-surface object-cover border border-black/5"
+            style={box}
+        />
     );
 }

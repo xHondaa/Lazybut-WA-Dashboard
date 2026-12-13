@@ -44,7 +44,7 @@ export default function Overlay({ open, onClose, modalOnDesktop = false, classNa
                 aria-modal="true"
                 aria-label={label}
                 data-state={state}
-                className={`ov-sheet ${modalOnDesktop ? 'ov-modal-md' : ''} relative w-full max-h-[90vh] bg-white rounded-t-2xl ${className}`}
+                className={`ov-sheet ${modalOnDesktop ? 'ov-modal-md md:shadow-float' : ''} relative w-full max-h-[90vh] bg-white rounded-t-sheet ${className}`}
             >
                 {children}
             </div>

@@ -154,7 +154,7 @@ function TemplateMaker() {
                     <button
                         type="button"
                         onClick={() => setView('new')}
-                        className="md:hidden h-9 px-3 rounded-[10px] bg-primary text-white text-sm font-semibold"
+                        className="md:hidden h-9 px-3 rounded-control bg-primary text-white text-sm font-semibold"
                     >
                         New template
                     </button>
@@ -198,7 +198,7 @@ function TemplateMaker() {
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="font-medium text-sm truncate">{t.name}</span>
                                                 <span
-                                                    className="trim h-5 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center whitespace-nowrap"
+                                                    className="trim h-5 px-1.5 rounded-badge text-[11px] font-medium inline-flex items-center whitespace-nowrap"
                                                     style={{ background: s.bg, color: s.fg }}
                                                 >
                                                     <span>{s.label}</span>
@@ -211,7 +211,7 @@ function TemplateMaker() {
                                             {open && (
                                                 <div
                                                     dir="auto"
-                                                    className="mt-2 rounded-lg bg-surface p-3 text-[13px] leading-5 whitespace-pre-line"
+                                                    className="mt-2 rounded-control bg-surface p-3 text-[13px] leading-5 whitespace-pre-line"
                                                 >
                                                     {t.header && <div className="font-semibold mb-1">{t.header}</div>}
                                                     {t.body}
@@ -241,7 +241,7 @@ function TemplateMaker() {
                                         value={form.name}
                                         onChange={(e) => set({ name: e.target.value })}
                                         placeholder="Order delayed"
-                                        className="h-11 rounded-[10px] border border-line px-3.5 outline-none focus:border-zinc-900"
+                                        className="h-11 rounded-control border border-line px-3.5 outline-none focus:border-zinc-900"
                                     />
                                 </Field>
 
@@ -280,7 +280,7 @@ function TemplateMaker() {
                                         maxLength={60}
                                         value={form.header}
                                         onChange={(e) => set({ header: e.target.value })}
-                                        className="h-11 rounded-[10px] border border-line px-3.5 outline-none focus:border-zinc-900"
+                                        className="h-11 rounded-control border border-line px-3.5 outline-none focus:border-zinc-900"
                                     />
                                 </Field>
 
@@ -292,7 +292,7 @@ function TemplateMaker() {
                                         value={form.body}
                                         onChange={(e) => set({ body: e.target.value })}
                                         placeholder="Hi {{name}}, your order #BUT{{order_number}} is running a day late. Sorry for the wait."
-                                        className="rounded-[10px] border border-line px-3.5 py-3 leading-6 outline-none focus:border-zinc-900 resize-y"
+                                        className="rounded-control border border-line px-3.5 py-3 leading-6 outline-none focus:border-zinc-900 resize-y"
                                     />
                                     <div className="flex flex-wrap gap-2 mt-2">
                                         {FIELDS.map((f) => (
@@ -321,7 +321,7 @@ function TemplateMaker() {
                                         value={form.footer}
                                         onChange={(e) => set({ footer: e.target.value })}
                                         placeholder="Lazybut"
-                                        className="h-11 rounded-[10px] border border-line px-3.5 outline-none focus:border-zinc-900"
+                                        className="h-11 rounded-control border border-line px-3.5 outline-none focus:border-zinc-900"
                                     />
                                 </Field>
 
@@ -337,13 +337,13 @@ function TemplateMaker() {
                                                         set({ buttons: form.buttons.map((x, j) => (j === i ? e.target.value : x)) })
                                                     }
                                                     placeholder={i === 0 ? 'Yes, confirm' : 'Button text'}
-                                                    className="flex-1 h-11 rounded-[10px] border border-line px-3.5 outline-none focus:border-zinc-900"
+                                                    className="flex-1 h-11 rounded-control border border-line px-3.5 outline-none focus:border-zinc-900"
                                                 />
                                                 <button
                                                     type="button"
                                                     aria-label="Remove button"
                                                     onClick={() => set({ buttons: form.buttons.filter((_, j) => j !== i) })}
-                                                    className="h-11 w-11 inline-flex items-center justify-center rounded-[10px] border border-line hover:bg-surface"
+                                                    className="h-11 w-11 inline-flex items-center justify-center rounded-control border border-line hover:bg-surface"
                                                 >
                                                     <Icon name="close" size={18} />
                                                 </button>
@@ -353,7 +353,7 @@ function TemplateMaker() {
                                             <button
                                                 type="button"
                                                 onClick={() => set({ buttons: [...form.buttons, ''] })}
-                                                className="h-11 rounded-[10px] border border-dashed border-zinc-300 text-sm font-medium hover:bg-panel"
+                                                className="h-11 rounded-control border border-dashed border-zinc-300 text-sm font-medium hover:bg-panel"
                                             >
                                                 + Add button
                                             </button>
@@ -372,7 +372,7 @@ function TemplateMaker() {
                                     <button
                                         type="submit"
                                         disabled={busy}
-                                        className="h-12 rounded-[10px] bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
+                                        className="h-12 rounded-control bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
                                     >
                                         {busy ? 'Sending…' : 'Send to Meta for review'}
                                     </button>
@@ -409,13 +409,13 @@ function Field({ label, hint, children }) {
 
 function Segmented({ value, onChange, options }) {
     return (
-        <div className="inline-flex p-1 rounded-[10px] bg-surface self-start">
+        <div className="inline-flex p-1 rounded-control bg-surface self-start">
             {options.map((o) => (
                 <button
                     key={o.value}
                     type="button"
                     onClick={() => onChange(o.value)}
-                    className={`h-8 px-3.5 rounded-lg text-sm font-medium ${value === o.value ? 'bg-white shadow-sm' : 'text-muted'}`}
+                    className={`h-8 px-3.5 rounded-control text-sm font-medium ${value === o.value ? 'bg-white shadow-sm' : 'text-muted'}`}
                 >
                     {o.label}
                 </button>
@@ -432,9 +432,9 @@ function Preview({ form }) {
     const rtl = form.language === 'ar';
     const empty = !form.body && !form.header;
     return (
-        <div className="rounded-2xl bg-[#EFEAE2] p-4 min-h-[200px]">
+        <div className="rounded-sheet bg-[#EFEAE2] p-4 min-h-[200px]">
             <div className="max-w-[300px]">
-                <div className="rounded-xl rounded-tl-sm bg-white px-3 py-2 shadow-sm" dir={rtl ? 'rtl' : 'ltr'}>
+                <div className="rounded-card rounded-tl-sm bg-white px-3 py-2 shadow-sm" dir={rtl ? 'rtl' : 'ltr'}>
                     {empty ? (
                         <span className="text-sm text-muted">Your message shows here.</span>
                     ) : (
@@ -449,7 +449,7 @@ function Preview({ form }) {
                 {form.buttons.filter(Boolean).map((b, i) => (
                     <div
                         key={i}
-                        className="mt-1 rounded-xl bg-white text-center py-2 text-[15px] font-medium text-[#0284C7] shadow-sm"
+                        className="mt-1 rounded-card bg-white text-center py-2 text-[15px] font-medium text-[#0284C7] shadow-sm"
                     >
                         {b}
                     </div>
@@ -462,7 +462,7 @@ function Preview({ form }) {
 function NotConfigured() {
     return (
         <div className="flex-1 flex items-center justify-center p-6">
-            <div className="max-w-md rounded-xl border border-line p-6">
+            <div className="max-w-md rounded-card border border-line p-6">
                 <Icon name="lock" size={28} className="text-zinc-400" />
                 <h2 className="mt-3 text-lg font-semibold">Connect Meta first</h2>
                 <p className="mt-1 text-sm text-muted leading-6">
