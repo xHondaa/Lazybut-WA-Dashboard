@@ -5,6 +5,7 @@ import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestor
 import { db } from '@/lib/firebase';
 import { getTemplateContent } from '@/lib/templates';
 import Icon from '@/components/Icon';
+import PhotoViewer from '@/components/PhotoViewer';
 import { Avatar, IconButton, StatusBadge } from '@/components/ui';
 import {
     clockTime,
@@ -65,6 +66,7 @@ export default function ChatThread({
     onRetry,
 }) {
     const [draft, setDraft] = useState('');
+    const [photoIndex, setPhotoIndex] = useState(null);
     // Messages newer than this arrived while the chat was open, so they
     // get the small "new message" entrance. Older ones just render.
     const [openedAt] = useState(() => Date.now());
@@ -88,6 +90,16 @@ export default function ChatThread({
         }
         return { list: l, reactions: r };
     }, [messages]);
+
+    // Every customer photo in this chat, oldest first, for the viewer.
+    const photos = useMemo(
+        () =>
+            list
+                .filter((m) => m.message_type === 'image' && m.media_url)
+                .map((m) => ({ id: m.id, url: m.media_url, ms: messageMillis(m) })),
+        [list],
+    );
+    const openPhoto = (id) => setPhotoIndex(photos.findIndex((p) => p.id === id));
 
     const total = list.length + localMessages.length;
     const localCount = localMessages.length;
@@ -134,7 +146,7 @@ export default function ChatThread({
     return (
         <div className="flex flex-col h-full min-h-0 bg-white">
             {/* Header */}
-            <header className="flex items-center gap-3 px-3 md:px-5 h-16 border-b border-line shrink-0">
+            <header className="flex items-center gap-3 px-4 md:px-5 h-14 md:h-16 border-b border-line shrink-0">
                 <button
                     type="button"
                     onClick={onBack}
@@ -145,7 +157,7 @@ export default function ChatThread({
                 </button>
                 <Avatar name={conversation.name} size={36} />
                 <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{name}</div>
+                    <div className="text-title-s font-semibold truncate">{name}</div>
                     {conversation.name && <div className="text-xs text-muted truncate">{conversation.phone_e164}</div>}
                 </div>
                 <IconButton icon="call" label={`Call ${name}`} href={`tel:${conversation.phone_e164}`} size={18} />
@@ -157,7 +169,7 @@ export default function ChatThread({
                     type="button"
                     onClick={onOpenOrder}
                     data-nopress
-                    className="lg:hidden flex items-center gap-3 px-4 py-2.5 border-b border-line bg-panel text-left shrink-0"
+                    className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-line bg-panel text-left shrink-0"
                 >
                     <Icon name="receipt_long" size={20} className="text-zinc-600" />
                     <div className="flex-1 min-w-0">
@@ -180,12 +192,14 @@ export default function ChatThread({
                     const el = e.currentTarget;
                     nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
                 }}
-                className="flex-1 min-h-0 overflow-y-auto bg-panel px-3 md:px-6 py-4"
+                className="flex-1 min-h-0 overflow-y-auto bg-panel px-4 md:px-6 py-4"
             >
                 {list.length === 0 && localMessages.length === 0 && (
                     <div className="h-full flex items-center justify-center text-sm text-muted">No messages yet</div>
                 )}
-                {list.map((msg) => {
+                {list.map((msg, idx) => {
+                    const next = list[idx + 1];
+                    const sameNext = next && next.direction === msg.direction;
                     const ms = messageMillis(msg);
                     const day = new Date(ms).toDateString();
                     const showDay = day !== lastDay;
@@ -194,7 +208,7 @@ export default function ChatThread({
                     return (
                         <div key={msg.id}>
                             {showDay && <DayChip label={dayLabel(ms)} />}
-                            <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} isNew={msg.direction !== 'outbound' && ms > openedAt} />
+                            <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} onOpenPhoto={openPhoto} tight={sameNext} isNew={msg.direction !== 'outbound' && ms > openedAt} />
                         </div>
                     );
                 })}
@@ -206,14 +220,14 @@ export default function ChatThread({
 
             {/* Quick templates + composer */}
             <div className="border-t border-line bg-white shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-                <div className="flex gap-2 px-3 md:px-5 pt-3 overflow-x-auto scrollbar-hide">
+                <div className="flex gap-2 px-4 md:px-5 pt-3 overflow-x-auto scrollbar-hide">
                     <Chip icon="description" onClick={() => onOpenTemplates(null)}>
                         Templates
                     </Chip>
                     <Chip onClick={() => onOpenTemplates('order_reconfirm_en')}>Reconfirm</Chip>
                     <Chip onClick={() => onOpenTemplates('missing_location')}>Ask address</Chip>
                 </div>
-                <form onSubmit={submit} className="flex items-end gap-2 px-3 md:px-5 py-3">
+                <form onSubmit={submit} className="flex items-end gap-2 px-4 md:px-5 py-3">
                     <textarea
                         ref={inputRef}
                         rows={1}
@@ -227,18 +241,27 @@ export default function ChatThread({
                         }}
                         placeholder="Write a reply"
                         aria-label="Write a reply"
-                        className="flex-1 resize-none rounded-[10px] border border-line px-3.5 py-2.5 text-[15px] leading-5 focus:outline-none focus:border-zinc-400"
+                        className="flex-1 resize-none rounded-control border border-line px-3.5 py-3 text-body focus:outline-none focus:border-zinc-400"
                     />
                     <button
                         type="submit"
                         disabled={!draft.trim()}
                         aria-label="Send"
-                        className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-[10px] bg-primary text-white hover:bg-primary-hover disabled:opacity-40"
+                        className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-control bg-primary text-white hover:bg-primary-hover disabled:opacity-40"
                     >
                         <Icon name="send" size={20} />
                     </button>
                 </form>
             </div>
+
+            <PhotoViewer
+                photos={photos}
+                index={photoIndex}
+                onIndex={setPhotoIndex}
+                onClose={() => setPhotoIndex(null)}
+                name={name}
+                timeLabel={(p) => `${dayLabel(p.ms)}, ${clockTime(p.ms)}`}
+            />
         </div>
     );
 }
@@ -259,7 +282,7 @@ function Chip({ icon, children, onClick }) {
 function DayChip({ label }) {
     return (
         <div className="flex justify-center my-3">
-            <span className="text-[11px] font-medium text-muted bg-surface rounded-md px-2 py-0.5">{label}</span>
+            <span className="text-[11px] font-medium text-muted bg-surface rounded-badge px-2 py-0.5">{label}</span>
         </div>
     );
 }
@@ -272,16 +295,16 @@ function Ticks({ status }) {
     return <Icon animate="none" name="check" size={14} strokeWidth={2} className="text-zinc-400" />;
 }
 
-function Bubble({ msg, ms, reactions, onRetry, isNew }) {
+function Bubble({ msg, ms, reactions, onRetry, isNew, onOpenPhoto, tight }) {
     const out = msg.direction === 'outbound';
     const isTemplate = msg.message_type === 'template' && msg.template_name;
     return (
         <div
-            className={`flex ${out ? 'justify-end' : 'justify-start'} ${reactions?.length ? 'mb-5' : 'mb-2'} ${isNew ? 'bubble-in from-left' : ''}`}
+            className={`flex ${out ? 'justify-end' : 'justify-start'} ${reactions?.length ? 'mb-5' : tight ? 'mb-1' : 'mb-3'} ${isNew ? 'bubble-in from-left' : ''}`}
         >
             <div className="relative max-w-[85%] md:max-w-[70%]">
                 <div
-                    className={`rounded-xl px-3 py-2 text-[15px] leading-5 ${out ? 'bg-primary-soft' : 'bg-white border border-line'}`}
+                    className={`rounded-card px-3 py-2 text-[15px] leading-5 ${out ? 'bg-primary-soft' : 'bg-white border border-line'}`}
                 >
                     {isTemplate && (
                         <div className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-500 mb-1">
@@ -289,7 +312,7 @@ function Bubble({ msg, ms, reactions, onRetry, isNew }) {
                             {templateTitle(msg.template_name).toUpperCase()}
                         </div>
                     )}
-                    <MessageBody msg={msg} />
+                    <MessageBody msg={msg} onOpenPhoto={onOpenPhoto} />
                     <div className="flex items-center justify-end gap-1 mt-1 text-[11px] text-muted">
                         <span>{clockTime(ms)}</span>
                         {out && <Ticks status={msg.status || 'sent'} />}
@@ -328,16 +351,22 @@ function Unavailable({ icon, label }) {
     );
 }
 
-function MessageBody({ msg }) {
+function MessageBody({ msg, onOpenPhoto }) {
     const url = msg.media_url;
     switch (msg.message_type) {
         case 'image':
             if (!url) return <Unavailable icon="image" label="Photo" />;
             return (
-                <a href={url} target="_blank" rel="noopener noreferrer">
+                <button
+                    type="button"
+                    onClick={() => onOpenPhoto?.(msg.id)}
+                    aria-label="Open photo full screen"
+                    data-nopress
+                    className="block cursor-zoom-in"
+                >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="Photo from customer" className="rounded-lg max-w-full max-h-80 object-cover" />
-                </a>
+                    <img src={url} alt="Photo from customer" className="rounded-badge max-w-full max-h-80 object-cover" />
+                </button>
             );
         case 'sticker':
             if (!url) return <Unavailable icon="image" label="Sticker" />;
@@ -355,7 +384,7 @@ function MessageBody({ msg }) {
         case 'video':
             if (!url) return <Unavailable icon="image" label="Video" />;
             return (
-                <video controls className="rounded-lg max-w-full max-h-80">
+                <video controls className="rounded-control max-w-full max-h-80">
                     <source src={url} type="video/mp4" />
                 </video>
             );
@@ -399,7 +428,7 @@ function LocalBubble({ m, onRetry }) {
         <div className="flex justify-end mb-2 bubble-in from-right">
             <div className="max-w-[85%] md:max-w-[70%] flex flex-col items-end">
                 <div
-                    className={`rounded-xl px-3 py-2 text-[15px] leading-5 bg-primary-soft ${failed ? 'opacity-70' : ''}`}
+                    className={`rounded-card px-3 py-2 text-[15px] leading-5 bg-primary-soft ${failed ? 'opacity-70' : ''}`}
                 >
                     {m.kind === 'template' && (
                         <div className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-500 mb-1">

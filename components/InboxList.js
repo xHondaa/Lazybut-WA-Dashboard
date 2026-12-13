@@ -30,8 +30,8 @@ export default function InboxList({
             <div className="px-4 pt-4 pb-3 shrink-0" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
                 <div className="flex items-start justify-between">
                     <div>
-                        <div className="text-[11px] font-semibold tracking-wide text-muted">LAZYBUT WHATSAPP</div>
-                        <h1 className="text-[28px] font-semibold leading-tight">Inbox</h1>
+                        <div className="text-caption font-semibold tracking-[0.06em] text-muted">LAZYBUT WHATSAPP</div>
+                        <h1 className="text-title font-semibold">Inbox</h1>
                     </div>
                     <div className="flex gap-2 pt-1">
                         <Link
@@ -39,7 +39,7 @@ export default function InboxList({
                             data-press
                             aria-label="Template maker"
                             title="Template maker"
-                            className="h-9 w-9 inline-flex items-center justify-center rounded-[10px] border border-line hover:bg-surface"
+                            className="h-9 w-9 inline-flex items-center justify-center rounded-control border border-line hover:bg-surface"
                         >
                             <Icon name="description" size={19} />
                         </Link>
@@ -54,14 +54,14 @@ export default function InboxList({
                     </div>
                 </div>
 
-                <label className="mt-3 flex items-center gap-2 h-10 px-3 rounded-[10px] border border-line focus-within:border-zinc-400">
+                <label className="mt-3 flex items-center gap-2 h-11 px-3.5 rounded-control border border-line focus-within:border-zinc-400">
                     <Icon name="search" size={18} className="text-muted" />
                     <input
                         type="search"
                         value={search}
                         onChange={(e) => onSearch(e.target.value)}
                         placeholder="Name, phone or order number"
-                        className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-zinc-400"
+                        className="flex-1 bg-transparent text-body outline-none placeholder:text-zinc-400"
                     />
                 </label>
 
@@ -73,7 +73,7 @@ export default function InboxList({
                                 key={f.id}
                                 type="button"
                                 onClick={() => onFilter(f.id)}
-                                className={`h-8 px-3 shrink-0 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 ${on ? 'bg-zinc-900 text-white' : 'bg-surface text-foreground hover:bg-zinc-200'}`}
+                                className={`h-8 px-3 shrink-0 rounded-full text-small font-medium inline-flex items-center gap-1.5 ${on ? 'bg-zinc-900 text-white' : 'bg-surface text-foreground hover:bg-zinc-200'}`}
                             >
                                 {f.label}
                                 {f.id === 'needs_reply' && counts.needs_reply > 0 && (
@@ -113,13 +113,13 @@ function Row({ c, selected, onClick }) {
             <Avatar name={c.name} size={44} />
             <div className="flex-1 min-w-0">
                 <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold truncate">{c.name || c.phone_e164}</span>
-                    <span className={`text-xs whitespace-nowrap ${c.unread ? 'text-primary font-medium' : 'text-muted'}`}>
+                    <span className="text-body font-semibold truncate">{c.name || c.phone_e164}</span>
+                    <span className={`text-caption font-medium whitespace-nowrap tabular-nums ${c.unread ? 'text-primary' : 'text-muted'}`}>
                         {listTime(c.lastAt)}
                     </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <span className={`text-sm truncate ${c.unread ? 'text-foreground font-medium' : 'text-muted'}`}>
+                <div className="flex items-center justify-between gap-2 mt-1">
+                    <span className={`text-small truncate ${c.unread ? 'text-foreground font-medium' : 'text-muted'}`}>
                         {preview}
                     </span>
                     {c.unread > 0 && (
@@ -128,7 +128,7 @@ function Row({ c, selected, onClick }) {
                         </span>
                     )}
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <div className="flex flex-wrap gap-1.5 mt-2">
                     <OrderChip number={c.orderNum} />
                     <StatusBadge status={c.status} />
                 </div>
@@ -155,10 +155,10 @@ function LoadingRows() {
 
 function EmptyState({ search }) {
     return (
-        <div className="fade-in-up m-4 rounded-xl border border-line p-8 flex flex-col items-center text-center">
+        <div className="fade-in-up m-4 rounded-card border border-line p-8 flex flex-col items-center text-center">
             <Icon name="forum" size={32} className="text-zinc-400" />
-            <div className="mt-3 text-lg font-semibold">All quiet here</div>
-            <p className="mt-1 text-sm text-muted">
+            <div className="mt-3 text-heading font-semibold">All quiet here</div>
+            <p className="mt-1 text-small text-muted">
                 {search
                     ? `No chats match "${search}". Try a name, a phone number or an order number.`
                     : 'No chats in this list.'}

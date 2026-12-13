@@ -33,7 +33,7 @@ export default function TemplatePicker({ initialId, customerName, extraTemplates
                     <div className="h-1 w-9 rounded-full bg-zinc-300" />
                 </div>
                 <div className="flex items-center justify-between px-5 pt-4 pb-3">
-                    <h2 className="text-xl font-semibold">Send a template</h2>
+                    <h2 className="text-heading font-semibold">Send a template</h2>
                     <button
                         type="button"
                         onClick={onClose}
@@ -68,7 +68,7 @@ export default function TemplatePicker({ initialId, customerName, extraTemplates
                                 type="button"
                                 onClick={() => setSelected(t.id)}
                                 data-nopress
-                                className={`text-left rounded-xl border p-3 transition-colors ${isOn ? 'border-primary border-[1.5px]' : 'border-line hover:bg-panel'}`}
+                                className={`text-left rounded-card border p-4 transition-colors ${isOn ? 'border-primary border-[1.5px]' : 'border-line hover:bg-panel'}`}
                             >
                                 <div className="flex items-center gap-2.5">
                                     <Icon name={t.icon || 'description'} size={18} animate="none" className="text-zinc-600" />
@@ -84,7 +84,7 @@ export default function TemplatePicker({ initialId, customerName, extraTemplates
                                 {isOn && (
                                     <div
                                         dir={t.language === 'ar' ? 'rtl' : 'ltr'}
-                                        className="fade-in-up mt-2.5 rounded-lg bg-surface p-3 text-[13px] leading-5 whitespace-pre-line text-zinc-700"
+                                        className="fade-in-up mt-2.5 rounded-control bg-surface p-3 text-[13px] leading-5 whitespace-pre-line text-zinc-700"
                                     >
                                         {previewFor(t)}
                                     </div>
@@ -99,7 +99,7 @@ export default function TemplatePicker({ initialId, customerName, extraTemplates
                         type="button"
                         disabled={!current}
                         onClick={() => current && onSend(current)}
-                        className="w-full h-12 rounded-[10px] bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-50"
+                        className="w-full h-11 rounded-control bg-primary text-white text-body font-semibold hover:bg-primary-hover disabled:opacity-50"
                     >
                         Send to {customerName || 'customer'}
                     </button>

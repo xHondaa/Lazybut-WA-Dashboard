@@ -28,6 +28,25 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-danger: var(--danger);
+  /* Design system (Paper board 13). Radii: badge 6, control 10, card 14,
+     sheet 20, full. Spacing is Tailwind's 4px scale. Text sizes below. */
+  --radius-badge: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-sheet: 20px;
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-body: 15px;
+  --text-body--line-height: 20px;
+  --text-title-s: 17px;
+  --text-title-s--line-height: 22px;
+  --text-heading: 20px;
+  --text-heading--line-height: 24px;
+  --text-title: 28px;
+  --text-title--line-height: 32px;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.12);
   --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -236,4 +255,26 @@ a[data-press]:active {
 span.trim:not(:has(> *)) {
   display: inline-block;
   text-box: trim-both cap alphabetic;
+}
+
+/* Photo viewer: overlay fades, photo grows from 0.96. Zoom and pan follow
+   the pointer directly, so the photo itself has no transform transition. */
+.viewer {
+  transition: opacity 220ms var(--ease-out);
+}
+.viewer[data-state="closed"] {
+  opacity: 0;
+  transition-duration: 160ms;
+}
+@starting-style {
+  .viewer[data-state="open"] { opacity: 0; }
+}
+.viewer-img {
+  animation: viewer-in 240ms var(--ease-out);
+}
+@keyframes viewer-in {
+  from { opacity: 0; scale: 0.96; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-img { animation: none; }
 }

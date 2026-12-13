@@ -35,7 +35,7 @@ export default function LoginPage() {
             className="min-h-dvh bg-white md:bg-panel flex flex-col md:items-center md:justify-center px-5 md:px-0"
             style={{ paddingTop: 'max(48px, env(safe-area-inset-top))' }}
         >
-            <div className="w-full md:w-[400px] md:bg-white md:border md:border-line md:rounded-2xl md:p-8">
+            <div className="w-full md:w-[400px] md:bg-white md:border md:border-line md:rounded-sheet md:p-8">
                 {/* Each step fades up as it swaps in. The first one doesn't,
                     so the page doesn't move on load. */}
                 <div key={view} className={moved ? 'fade-in-up' : ''}>
@@ -58,7 +58,7 @@ export default function LoginPage() {
 
 function Mark({ icon = 'chat' }) {
     return (
-        <div className="h-12 w-12 rounded-xl bg-primary text-white inline-flex items-center justify-center">
+        <div className="h-12 w-12 rounded-card bg-primary text-white inline-flex items-center justify-center">
             <Icon name={icon} size={24} />
         </div>
     );
@@ -83,7 +83,7 @@ function Field({ label, error, right, children }) {
 }
 
 function inputClass(hasError) {
-    return `h-12 w-full rounded-[10px] border px-3.5 text-[15px] outline-none transition-colors ${
+    return `h-12 w-full rounded-control border px-3.5 text-[15px] outline-none transition-colors ${
         hasError ? 'border-danger bg-red-50' : 'border-line focus:border-zinc-900 focus:border-[1.5px]'
     }`;
 }
@@ -192,7 +192,7 @@ function SignIn({ email, setEmail, onForgot }) {
             <button
                 type="submit"
                 disabled={busy}
-                className="mt-6 h-12 rounded-[10px] bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
+                className="mt-6 h-12 rounded-control bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
             >
                 {busy ? 'Signing in…' : 'Sign in'}
             </button>
@@ -244,7 +244,7 @@ function Forgot({ email, setEmail, onBack, onSent }) {
             <button
                 type="submit"
                 disabled={busy}
-                className="mt-6 h-12 rounded-[10px] bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
+                className="mt-6 h-12 rounded-control bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-60"
             >
                 {busy ? 'Sending…' : 'Send reset link'}
             </button>
@@ -281,7 +281,7 @@ function Sent({ email, onBack }) {
             <button
                 type="button"
                 onClick={onBack}
-                className="mt-6 h-12 rounded-[10px] bg-primary text-white font-semibold hover:bg-primary-hover"
+                className="mt-6 h-12 rounded-control bg-primary text-white font-semibold hover:bg-primary-hover"
             >
                 Back to sign in
             </button>
