@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { StatusBadge, PaymentBadge } from '@/components/ui';
 import {
@@ -36,6 +36,8 @@ const FINANCIAL = {
 
 export default function OrderPanel({ conversation, messages, status, shopify, onReconfirm, onClose }) {
     const [copied, setCopied] = useState(false);
+    const copyTimer = useRef(null);
+    useEffect(() => () => clearTimeout(copyTimer.current), []);
     const order = conversation.latestOrder;
 
     if (!order) {
@@ -66,7 +68,8 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
         try {
             await navigator.clipboard.writeText(address);
             setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
+            clearTimeout(copyTimer.current);
+            copyTimer.current = setTimeout(() => setCopied(false), 1500);
         } catch {
             /* clipboard blocked; nothing to do */
         }
@@ -94,7 +97,13 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                             onClick={copyAddress}
                             className="inline-flex items-center gap-1 text-xs font-medium hover:text-primary"
                         >
-                            <Icon name={copied ? 'check' : 'content_copy'} size={14} />
+                            <Icon
+                                key={copied ? 'done' : 'copy'}
+                                name={copied ? 'check' : 'content_copy'}
+                                size={14}
+                                animate="none"
+                                className={copied ? 'icon-swap text-primary' : ''}
+                            />
                             {copied ? 'Copied' : 'Copy'}
                         </button>
                     </div>

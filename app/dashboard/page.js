@@ -11,6 +11,7 @@ import ChatThread, { useThreadMessages } from '@/components/ChatThread';
 import OrderPanel from '@/components/OrderPanel';
 import TemplatePicker, { BUILT_IN_TEMPLATES } from '@/components/TemplatePicker';
 import Icon from '@/components/Icon';
+import Overlay from '@/components/Overlay';
 import { Toast } from '@/components/ui';
 import { messageMillis, orderNumber, orderStatus, previewText, templateTitle, toMillis, unreadCount } from '@/lib/inbox';
 
@@ -77,13 +78,16 @@ function Dashboard() {
     const [selectedPhone, setSelectedPhone] = useState(null);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
-    const [picker, setPicker] = useState({ open: false, initialId: null });
+    const [picker, setPicker] = useState({ open: false, initialId: null, n: 0 });
     const [orderSheet, setOrderSheet] = useState(false);
+    // The inbox slides in only after "back", never on first load.
+    const [cameBack, setCameBack] = useState(false);
     const [localByPhone, setLocalByPhone] = useState({});
     const [toast, setToast] = useState(null);
     const [approvedTemplates, setApprovedTemplates] = useState([]);
     const [notifyOn, toggleNotify] = useNotifications();
     const toastTimer = useRef(null);
+    useEffect(() => () => clearTimeout(toastTimer.current), []);
 
     const showToast = useCallback((text, tone = 'success') => {
         clearTimeout(toastTimer.current);
@@ -297,7 +301,7 @@ function Dashboard() {
 
     const sendTemplate = (tpl) => {
         if (!selectedConv) return;
-        setPicker({ open: false, initialId: null });
+        closeTemplates();
         queue(selectedConv, {
             kind: 'template',
             templateName: tpl.id,
@@ -309,14 +313,17 @@ function Dashboard() {
 
     const openTemplates = (id) => {
         setOrderSheet(false);
-        setPicker({ open: true, initialId: id || BUILT_IN_TEMPLATES[0].id });
+        setPicker((p) => ({ open: true, initialId: id || BUILT_IN_TEMPLATES[0].id, n: p.n + 1 }));
     };
+
+    // Only flips open, so the sheet keeps its content while it slides away.
+    const closeTemplates = () => setPicker((p) => ({ ...p, open: false }));
 
     return (
         <div className="h-dvh flex bg-white overflow-hidden">
             {/* Inbox */}
             <aside
-                className={`${selectedConv ? 'hidden md:flex' : 'flex'} w-full md:w-[340px] lg:w-[360px] xl:w-[400px] shrink-0 flex-col border-r border-line`}
+                className={`${selectedConv ? 'hidden md:flex' : `flex ${cameBack ? 'pop-in' : ''}`} w-full md:w-[340px] lg:w-[360px] xl:w-[400px] shrink-0 flex-col border-r border-line`}
             >
                 <InboxList
                     rows={visibleRows}
@@ -338,7 +345,7 @@ function Dashboard() {
             </aside>
 
             {/* Chat */}
-            <main className={`${selectedConv ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 flex-col`}>
+            <main className={`${selectedConv ? 'flex push-in' : 'hidden md:flex'} flex-1 min-w-0 flex-col`}>
                 {selectedConv ? (
                     <ChatThread
                         key={selectedConv.phone}
@@ -347,7 +354,10 @@ function Dashboard() {
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
                         localMessages={localByPhone[selectedConv.phone] || []}
-                        onBack={() => setSelectedPhone(null)}
+                        onBack={() => {
+                            setSelectedPhone(null);
+                            setCameBack(true);
+                        }}
                         onOpenTemplates={openTemplates}
                         onOpenOrder={() => setOrderSheet(true)}
                         onSendText={sendText}
@@ -375,33 +385,41 @@ function Dashboard() {
             )}
 
             {/* Order sheet, phone and tablet */}
-            {selectedConv && orderSheet && (
-                <div className="lg:hidden fixed inset-0 z-30 flex items-end">
-                    <div className="absolute inset-0 bg-black/40 animate-fade" onClick={() => setOrderSheet(false)} />
-                    <div className="relative w-full max-h-[90vh] overflow-y-auto bg-white rounded-t-2xl animate-sheet">
-                        <OrderPanel
-                            conversation={selectedConv}
-                            messages={threadMessages}
-                            status={selectedRow?.status}
-                            shopify={shopifyOrder}
-                            onReconfirm={() => openTemplates('order_reconfirm_en')}
-                            onClose={() => setOrderSheet(false)}
-                        />
-                    </div>
-                </div>
-            )}
+            <Overlay
+                open={!!selectedConv && orderSheet}
+                onClose={() => setOrderSheet(false)}
+                rootClassName="lg:hidden"
+                className="overflow-y-auto"
+                label="Order details"
+            >
+                {selectedConv && (
+                    <OrderPanel
+                        conversation={selectedConv}
+                        messages={threadMessages}
+                        status={selectedRow?.status}
+                        shopify={shopifyOrder}
+                        onReconfirm={() => openTemplates('order_reconfirm_en')}
+                        onClose={() => setOrderSheet(false)}
+                    />
+                )}
+            </Overlay>
 
-            {picker.open && (
-            <TemplatePicker
-                key={picker.initialId || 'templates'}
+            <Overlay
                 open={picker.open}
-                initialId={picker.initialId}
-                customerName={selectedConv?.name || selectedConv?.phone_e164}
-                extraTemplates={approvedTemplates}
-                onClose={() => setPicker({ open: false, initialId: null })}
-                onSend={sendTemplate}
-            />
-            )}
+                onClose={closeTemplates}
+                modalOnDesktop
+                className="md:w-[480px] md:rounded-2xl"
+                label="Send a template"
+            >
+                <TemplatePicker
+                    key={picker.n}
+                    initialId={picker.initialId}
+                    customerName={selectedConv?.name || selectedConv?.phone_e164}
+                    extraTemplates={approvedTemplates}
+                    onClose={closeTemplates}
+                    onSend={sendTemplate}
+                />
+            </Overlay>
 
             <Toast text={toast?.text} tone={toast?.tone} />
         </div>

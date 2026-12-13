@@ -36,6 +36,7 @@ export default function InboxList({
                     <div className="flex gap-2 pt-1">
                         <Link
                             href="/dashboard/templates"
+                            data-press
                             aria-label="Template maker"
                             title="Template maker"
                             className="h-9 w-9 inline-flex items-center justify-center rounded-[10px] border border-line hover:bg-surface"
@@ -76,7 +77,7 @@ export default function InboxList({
                             >
                                 {f.label}
                                 {f.id === 'needs_reply' && counts.needs_reply > 0 && (
-                                    <span className={on ? 'text-white/80' : 'text-muted'}>{counts.needs_reply}</span>
+                                    <span className={`trim ${on ? 'text-white/80' : 'text-muted'}`}>{counts.needs_reply}</span>
                                 )}
                             </button>
                         );
@@ -87,10 +88,13 @@ export default function InboxList({
             <div className="flex-1 min-h-0 overflow-y-auto border-t border-line">
                 {loading && <LoadingRows />}
                 {!loading && rows.length === 0 && <EmptyState search={search} />}
-                {!loading &&
-                    rows.map((c) => (
-                        <Row key={c.phone} c={c} selected={c.phone === selectedPhone} onClick={() => onSelect(c.phone)} />
-                    ))}
+                {!loading && rows.length > 0 && (
+                    <div className="fade-in-up">
+                        {rows.map((c) => (
+                            <Row key={c.phone} c={c} selected={c.phone === selectedPhone} onClick={() => onSelect(c.phone)} />
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -103,6 +107,7 @@ function Row({ c, selected, onClick }) {
         <button
             type="button"
             onClick={onClick}
+            data-nopress
             className={`w-full text-left flex gap-3 px-4 py-3 border-b border-line transition-colors ${selected ? 'bg-surface' : 'hover:bg-panel'}`}
         >
             <Avatar name={c.name} size={44} />
@@ -118,8 +123,8 @@ function Row({ c, selected, onClick }) {
                         {preview}
                     </span>
                     {c.unread > 0 && (
-                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-semibold inline-flex items-center justify-center">
-                            {c.unread}
+                        <span className="trim icon-swap min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-semibold inline-flex items-center justify-center">
+                            <span>{c.unread}</span>
                         </span>
                     )}
                 </div>
@@ -150,7 +155,7 @@ function LoadingRows() {
 
 function EmptyState({ search }) {
     return (
-        <div className="m-4 rounded-xl border border-line p-8 flex flex-col items-center text-center">
+        <div className="fade-in-up m-4 rounded-xl border border-line p-8 flex flex-col items-center text-center">
             <Icon name="forum" size={32} className="text-zinc-400" />
             <div className="mt-3 text-lg font-semibold">All quiet here</div>
             <p className="mt-1 text-sm text-muted">

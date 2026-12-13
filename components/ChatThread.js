@@ -65,7 +65,12 @@ export default function ChatThread({
     onRetry,
 }) {
     const [draft, setDraft] = useState('');
+    // Messages newer than this arrived while the chat was open, so they
+    // get the small "new message" entrance. Older ones just render.
+    const [openedAt] = useState(() => Date.now());
     const endRef = useRef(null);
+    const nearBottom = useRef(true);
+    const firstScroll = useRef(true);
     const inputRef = useRef(null);
     const name = conversation.name || conversation.phone_e164;
 
@@ -85,9 +90,23 @@ export default function ChatThread({
     }, [messages]);
 
     const total = list.length + localMessages.length;
+    const localCount = localMessages.length;
+    const lastLocal = useRef(localCount);
+    // Jump to the end when the chat opens. After that, follow new messages
+    // only if you were already at the bottom or you just sent one, so a new
+    // message doesn't yank you away from older ones you are reading.
     useEffect(() => {
-        endRef.current?.scrollIntoView({ block: 'end' });
-    }, [total, conversation.phone]);
+        const sentNow = localCount > lastLocal.current;
+        lastLocal.current = localCount;
+        if (firstScroll.current) {
+            if (total > 0) firstScroll.current = false;
+            endRef.current?.scrollIntoView({ block: 'end' });
+            return;
+        }
+        if (!nearBottom.current && !sentNow) return;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        endRef.current?.scrollIntoView({ block: 'end', behavior: reduce ? 'auto' : 'smooth' });
+    }, [total, localCount]);
 
     // Grow the composer with its text, up to 5 lines.
     useEffect(() => {
@@ -137,6 +156,7 @@ export default function ChatThread({
                 <button
                     type="button"
                     onClick={onOpenOrder}
+                    data-nopress
                     className="lg:hidden flex items-center gap-3 px-4 py-2.5 border-b border-line bg-panel text-left shrink-0"
                 >
                     <Icon name="receipt_long" size={20} className="text-zinc-600" />
@@ -155,7 +175,13 @@ export default function ChatThread({
             )}
 
             {/* Messages */}
-            <div className="flex-1 min-h-0 overflow-y-auto bg-panel px-3 md:px-6 py-4">
+            <div
+                onScroll={(e) => {
+                    const el = e.currentTarget;
+                    nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
+                className="flex-1 min-h-0 overflow-y-auto bg-panel px-3 md:px-6 py-4"
+            >
                 {list.length === 0 && localMessages.length === 0 && (
                     <div className="h-full flex items-center justify-center text-sm text-muted">No messages yet</div>
                 )}
@@ -168,7 +194,7 @@ export default function ChatThread({
                     return (
                         <div key={msg.id}>
                             {showDay && <DayChip label={dayLabel(ms)} />}
-                            <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} />
+                            <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} isNew={msg.direction !== 'outbound' && ms > openedAt} />
                         </div>
                     );
                 })}
@@ -239,25 +265,27 @@ function DayChip({ label }) {
 }
 
 function Ticks({ status }) {
-    if (status === 'failed') return <Icon name="error" size={14} className="text-danger" />;
-    if (status === 'read') return <Icon name="done_all" size={14} className="text-sky-500" />;
-    if (status === 'delivered') return <Icon name="done_all" size={14} className="text-zinc-400" />;
-    if (status === 'pending') return <Icon name="schedule" size={13} className="text-zinc-400" />;
-    return <Icon name="check" size={14} strokeWidth={2} className="text-zinc-400" />;
+    if (status === 'failed') return <Icon animate="none" name="error" size={14} className="text-danger" />;
+    if (status === 'read') return <Icon animate="none" name="done_all" size={14} className="text-sky-500" />;
+    if (status === 'delivered') return <Icon animate="none" name="done_all" size={14} className="text-zinc-400" />;
+    if (status === 'pending') return <Icon animate="none" name="schedule" size={13} className="text-zinc-400" />;
+    return <Icon animate="none" name="check" size={14} strokeWidth={2} className="text-zinc-400" />;
 }
 
-function Bubble({ msg, ms, reactions, onRetry }) {
+function Bubble({ msg, ms, reactions, onRetry, isNew }) {
     const out = msg.direction === 'outbound';
     const isTemplate = msg.message_type === 'template' && msg.template_name;
     return (
-        <div className={`flex ${out ? 'justify-end' : 'justify-start'} ${reactions?.length ? 'mb-5' : 'mb-2'}`}>
+        <div
+            className={`flex ${out ? 'justify-end' : 'justify-start'} ${reactions?.length ? 'mb-5' : 'mb-2'} ${isNew ? 'bubble-in from-left' : ''}`}
+        >
             <div className="relative max-w-[85%] md:max-w-[70%]">
                 <div
                     className={`rounded-xl px-3 py-2 text-[15px] leading-5 ${out ? 'bg-primary-soft' : 'bg-white border border-line'}`}
                 >
                     {isTemplate && (
                         <div className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-500 mb-1">
-                            <Icon name="description" size={13} />
+                            <Icon animate="none" name="description" size={13} />
                             {templateTitle(msg.template_name).toUpperCase()}
                         </div>
                     )}
@@ -269,7 +297,7 @@ function Bubble({ msg, ms, reactions, onRetry }) {
                 </div>
                 {out && msg.status === 'failed' && (
                     <div className="flex items-center justify-end gap-1.5 mt-1 text-xs">
-                        <Icon name="error" size={14} className="text-danger" />
+                        <Icon animate="none" name="error" size={14} className="text-danger" />
                         <span className="font-medium text-danger">Not sent.</span>
                         {msg.message_type === 'text' && msg.text && (
                             <button type="button" onClick={() => onRetry(msg.text)} className="font-semibold underline underline-offset-2">
@@ -368,14 +396,14 @@ function MessageBody({ msg }) {
 function LocalBubble({ m, onRetry }) {
     const failed = m.status === 'failed';
     return (
-        <div className="flex justify-end mb-2">
+        <div className="flex justify-end mb-2 bubble-in from-right">
             <div className="max-w-[85%] md:max-w-[70%] flex flex-col items-end">
                 <div
                     className={`rounded-xl px-3 py-2 text-[15px] leading-5 bg-primary-soft ${failed ? 'opacity-70' : ''}`}
                 >
                     {m.kind === 'template' && (
                         <div className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-500 mb-1">
-                            <Icon name="description" size={13} />
+                            <Icon animate="none" name="description" size={13} />
                             {m.title.toUpperCase()}
                         </div>
                     )}
@@ -388,8 +416,8 @@ function LocalBubble({ m, onRetry }) {
                     </div>
                 </div>
                 {failed && (
-                    <div className="flex items-center gap-1.5 mt-1 text-xs">
-                        <Icon name="error" size={14} className="text-danger" />
+                    <div className="fade-in-up flex items-center gap-1.5 mt-1 text-xs">
+                        <Icon animate="none" name="error" size={14} className="text-danger" />
                         <span className="font-medium text-danger">Not sent.</span>
                         <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
                             Try again
