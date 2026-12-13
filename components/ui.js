@@ -1,4 +1,8 @@
+'use client';
+
+import { useState } from 'react';
 import Icon from '@/components/Icon';
+import { usePresence } from '@/components/Overlay';
 import { avatarColor, initials, STATUS, PAYMENT } from '@/lib/inbox';
 
 export function Avatar({ name, size = 40 }) {
@@ -9,7 +13,7 @@ export function Avatar({ name, size = 40 }) {
                 className="rounded-full bg-surface text-muted flex items-center justify-center shrink-0"
                 style={{ width: size, height: size }}
             >
-                <Icon name="person" size={Math.round(size * 0.5)} />
+                <Icon name="person" size={Math.round(size * 0.5)} animate="none" />
             </div>
         );
     }
@@ -29,10 +33,10 @@ export function StatusBadge({ status }) {
     if (!s) return null;
     return (
         <span
-            className="inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
+            className="trim inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
             style={{ background: s.bg, color: s.fg }}
         >
-            {s.label}
+            <span>{s.label}</span>
         </span>
     );
 }
@@ -45,11 +49,11 @@ export function PaymentBadge({ type, notReceived = false }) {
         : { background: p.bg, color: p.fg };
     return (
         <span
-            className="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
+            className="trim inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap"
             style={style}
         >
-            <Icon name={notReceived ? 'hourglass_top' : p.icon} size={12} />
-            {notReceived ? 'InstaPay not received' : p.label}
+            <Icon name={notReceived ? 'hourglass_top' : p.icon} size={12} animate="none" />
+            <span>{notReceived ? 'InstaPay not received' : p.label}</span>
         </span>
     );
 }
@@ -57,8 +61,8 @@ export function PaymentBadge({ type, notReceived = false }) {
 export function OrderChip({ number }) {
     if (!number) return null;
     return (
-        <span className="inline-flex items-center h-5 px-1.5 rounded-md bg-surface text-[11px] font-medium text-zinc-600 whitespace-nowrap">
-            #BUT{number}
+        <span className="trim inline-flex items-center h-5 px-1.5 rounded-md bg-surface text-[11px] font-medium text-zinc-600 whitespace-nowrap">
+            <span>#BUT{number}</span>
         </span>
     );
 }
@@ -67,7 +71,7 @@ export function IconButton({ icon, label, onClick, href, className = '', size = 
     const cls = `h-9 w-9 inline-flex items-center justify-center rounded-[10px] border border-line bg-white text-foreground hover:bg-surface transition-colors ${className}`;
     if (href) {
         return (
-            <a href={href} aria-label={label} title={label} className={cls} {...rest}>
+            <a href={href} aria-label={label} title={label} className={cls} data-press {...rest}>
                 <Icon name={icon} size={size} />
             </a>
         );
@@ -80,16 +84,25 @@ export function IconButton({ icon, label, onClick, href, className = '', size = 
 }
 
 export function Toast({ text, tone = 'success' }) {
-    if (!text) return null;
+    // Remember the last message so it can still show while sliding away.
+    const [last, setLast] = useState({ text, tone });
+    if (text && (text !== last.text || tone !== last.tone)) setLast({ text, tone });
+    const { mounted, state } = usePresence(!!text, 200);
+    if (!mounted) return null;
+    const t = text ? tone : last.tone;
     return (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-50 animate-fade">
-            <div className="flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-3 text-sm font-medium shadow-lg">
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-50" role="status" aria-live="polite">
+            <div
+                data-state={state}
+                className="toast flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-3 text-sm font-medium shadow-lg"
+            >
                 <Icon
-                    name={tone === 'error' ? 'error' : 'check_circle'}
+                    name={t === 'error' ? 'error' : 'check_circle'}
                     size={18}
-                    className={tone === 'error' ? 'text-red-400' : 'text-green-400'}
+                    animate="mount"
+                    className={t === 'error' ? 'text-red-400' : 'text-green-400'}
                 />
-                {text}
+                {text || last.text}
             </div>
         </div>
     );

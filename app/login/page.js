@@ -18,7 +18,12 @@ const RESEND_SECONDS = 60;
 export default function LoginPage() {
     const { user, ready } = useAuth();
     const router = useRouter();
-    const [view, setView] = useState('signin'); // signin | forgot | sent
+    const [view, setViewRaw] = useState('signin'); // signin | forgot | sent
+    const [moved, setMoved] = useState(false);
+    const setView = (v) => {
+        setMoved(true);
+        setViewRaw(v);
+    };
     const [email, setEmail] = useState('');
 
     useEffect(() => {
@@ -31,6 +36,9 @@ export default function LoginPage() {
             style={{ paddingTop: 'max(48px, env(safe-area-inset-top))' }}
         >
             <div className="w-full md:w-[400px] md:bg-white md:border md:border-line md:rounded-2xl md:p-8">
+                {/* Each step fades up as it swaps in. The first one doesn't,
+                    so the page doesn't move on load. */}
+                <div key={view} className={moved ? 'fade-in-up' : ''}>
                 {view === 'signin' && (
                     <SignIn email={email} setEmail={setEmail} onForgot={() => setView('forgot')} />
                 )}
@@ -38,6 +46,7 @@ export default function LoginPage() {
                     <Forgot email={email} setEmail={setEmail} onBack={() => setView('signin')} onSent={() => setView('sent')} />
                 )}
                 {view === 'sent' && <Sent email={email} onBack={() => setView('signin')} />}
+                </div>
             </div>
             <p className="mt-auto md:mt-6 py-6 flex items-center justify-center gap-1.5 text-xs text-muted">
                 <Icon name="lock" size={14} />
@@ -64,7 +73,7 @@ function Field({ label, error, right, children }) {
             </span>
             {children}
             {error && (
-                <span className="flex items-center gap-1.5 text-[13px] font-medium text-danger">
+                <span className="fade-in-up flex items-center gap-1.5 text-[13px] font-medium text-danger">
                     <Icon name="error" size={15} />
                     {error}
                 </span>

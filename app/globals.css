@@ -50,22 +50,190 @@ body {
   scrollbar-width: none;
 }
 
-@keyframes sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+/* ---------- Motion ----------
+   Rules (Emil Kowalski's design-eng skills):
+   - Enter and exit use ease-out curves. No ease-in on UI.
+   - Only transform and opacity move. Properties are named, never "all".
+   - CSS transitions, so a sheet closed halfway reverses from where it is.
+   - Things seen 100+ times a day (switching chats on desktop, typing,
+     filters) don't animate.
+   - Reduced motion keeps the fades and drops the movement. */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+
+/* Press feedback on every button, chip and icon button. Long list rows
+   opt out with data-nopress, since a full-width row shrinking reads as a
+   jump. Unlayered so it wins over Tailwind's transition-colors. */
+button:not([data-nopress]),
+a[data-press] {
+  transition-property: transform, color, background-color, border-color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
 }
+button:not([data-nopress]):not(:disabled):active,
+a[data-press]:active {
+  transform: scale(0.97);
+}
+
+/* Overlays: backdrop + bottom sheet (phone) or centered modal (desktop).
+   data-state flips to "closed" and the element stays mounted until the
+   exit has played. Closing is quicker than opening. */
+.ov-root[data-state="closed"] {
+  pointer-events: none;
+}
+.ov-backdrop {
+  transition: opacity 300ms var(--ease-out);
+}
+.ov-backdrop[data-state="closed"] {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+@starting-style {
+  .ov-backdrop[data-state="open"] { opacity: 0; }
+}
+
+.ov-sheet {
+  transition: transform 380ms var(--ease-drawer);
+}
+.ov-sheet[data-state="closed"] {
+  transform: translateY(100%);
+  transition-duration: 240ms;
+}
+@starting-style {
+  .ov-sheet[data-state="open"] { transform: translateY(100%); }
+}
+
+@media (min-width: 768px) {
+  .ov-sheet.ov-modal-md {
+    transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+  .ov-sheet.ov-modal-md[data-state="closed"] {
+    transform: scale(0.96);
+    opacity: 0;
+    transition-duration: 150ms;
+  }
+  @starting-style {
+    .ov-sheet.ov-modal-md[data-state="open"] { transform: scale(0.96); opacity: 0; }
+  }
+}
+
+/* Toast: rises 8px from the bottom. A transition, so a new toast while one
+   is still showing retargets instead of restarting. */
+.toast {
+  transition: transform 300ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+.toast[data-state="closed"] {
+  transform: translateY(8px) scale(0.97);
+  opacity: 0;
+  transition-duration: 200ms;
+}
+@starting-style {
+  .toast[data-state="open"] { transform: translateY(8px) scale(0.97); opacity: 0; }
+}
+
+/* New message bubbles (sent by you, or arriving while the chat is open).
+   Grows from its own corner. */
+.bubble-in {
+  transition: transform 260ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .bubble-in { transform: translateY(8px) scale(0.97); opacity: 0; }
+}
+.bubble-in.from-right { transform-origin: bottom right; }
+.bubble-in.from-left { transform-origin: bottom left; }
+
+/* Swapped content (login steps, template maker list/editor, copy icon). */
+.fade-in-up {
+  transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out);
+}
+@starting-style {
+  .fade-in-up { transform: translateY(6px); opacity: 0; }
+}
+.icon-swap {
+  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out), filter 200ms var(--ease-out);
+}
+@starting-style {
+  .icon-swap { transform: scale(0.6); opacity: 0; filter: blur(2px); }
+}
+
+/* Phone only: opening a chat slides it in a little; going back brings the
+   inbox in from the other side. On desktop both panes stay put, because
+   switching chats happens all day. */
+@media (max-width: 767px) {
+  .push-in {
+    transition: transform 300ms var(--ease-drawer), opacity 200ms var(--ease-out);
+  }
+  @starting-style {
+    .push-in { transform: translateX(24px); opacity: 0; }
+  }
+  .pop-in {
+    transition: transform 300ms var(--ease-drawer), opacity 200ms var(--ease-out);
+  }
+  @starting-style {
+    .pop-in { transform: translateX(-24px); opacity: 0; }
+  }
+}
+
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
-.animate-sheet { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.animate-fade { animation: fade-in 160ms ease-out; }
 .animate-skeleton { animation: pulse-soft 1.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sheet, .animate-fade, .animate-skeleton { animation: none; }
+  button:not([data-nopress]):not(:disabled):active,
+  a[data-press]:active {
+    transform: none;
+  }
+  .ov-sheet,
+  .ov-sheet.ov-modal-md,
+  .toast,
+  .bubble-in,
+  .fade-in-up,
+  .icon-swap,
+  .push-in,
+  .pop-in {
+    transition-property: opacity;
+  }
+  .ov-sheet[data-state="closed"],
+  .ov-sheet.ov-modal-md[data-state="closed"],
+  .toast[data-state="closed"] {
+    transform: none;
+    opacity: 0;
+  }
+  @starting-style {
+    .ov-sheet[data-state="open"],
+    .ov-sheet.ov-modal-md[data-state="open"],
+    .toast[data-state="open"],
+    .bubble-in,
+    .fade-in-up,
+    .icon-swap,
+    .push-in,
+    .pop-in {
+      transform: none;
+      filter: none;
+      opacity: 0;
+    }
+  }
+  .animate-skeleton { animation: none; }
+}
+
+/* Badges and counters: trim the font's built-in space above capitals and
+   below the baseline, so the text sits in the true middle of the pill with
+   any font (SF Pro on Apple, system fonts elsewhere). Browsers without
+   text-box fall back to line-height 1. */
+.trim {
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* text-box only works on a real box, not on loose text inside a flex
+   container, so badge text sits in its own span. */
+.trim > span,
+span.trim:not(:has(> *)) {
+  display: inline-block;
+  text-box: trim-both cap alphabetic;
 }

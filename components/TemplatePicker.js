@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { getTemplateContent } from '@/lib/templates';
 
@@ -17,34 +17,18 @@ function previewFor(t) {
     return getTemplateContent(t.id);
 }
 
-export default function TemplatePicker({ open, initialId, customerName, extraTemplates = [], onClose, onSend }) {
+export default function TemplatePicker({ initialId, customerName, extraTemplates = [], onClose, onSend }) {
     const all = useMemo(() => [...BUILT_IN_TEMPLATES, ...extraTemplates], [extraTemplates]);
     const languages = useMemo(() => [...new Set(all.map((t) => t.language))], [all]);
     const start = all.find((t) => t.id === initialId) || all[0];
     const [lang, setLang] = useState(start?.language || 'en');
     const [selected, setSelected] = useState(start?.id);
 
-    useEffect(() => {
-        if (!open) return;
-        const onKey = (e) => e.key === 'Escape' && onClose();
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open, onClose]);
-
-    if (!open) return null;
-
     const list = all.filter((t) => t.language === lang);
     const current = all.find((t) => t.id === selected);
 
     return (
-        <div className="fixed inset-0 z-40 flex items-end md:items-center justify-center">
-            <div className="absolute inset-0 bg-black/40 animate-fade" onClick={onClose} />
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Send a template"
-                className="relative w-full md:w-[480px] max-h-[90vh] flex flex-col bg-white rounded-t-2xl md:rounded-2xl animate-sheet md:animate-fade"
-            >
+        <div className="flex flex-col max-h-[90vh]">
                 <div className="md:hidden flex justify-center pt-2">
                     <div className="h-1 w-9 rounded-full bg-zinc-300" />
                 </div>
@@ -83,21 +67,24 @@ export default function TemplatePicker({ open, initialId, customerName, extraTem
                                 key={t.id}
                                 type="button"
                                 onClick={() => setSelected(t.id)}
+                                data-nopress
                                 className={`text-left rounded-xl border p-3 transition-colors ${isOn ? 'border-primary border-[1.5px]' : 'border-line hover:bg-panel'}`}
                             >
                                 <div className="flex items-center gap-2.5">
-                                    <Icon name={t.icon || 'description'} size={18} className="text-zinc-600" />
+                                    <Icon name={t.icon || 'description'} size={18} animate="none" className="text-zinc-600" />
                                     <span className="flex-1 text-sm font-medium">{t.title}</span>
                                     <Icon
+                                        key={isOn ? 'on' : 'off'}
                                         name={isOn ? 'radio_button_checked' : 'radio_button_unchecked'}
                                         size={20}
-                                        className={isOn ? 'text-primary' : 'text-zinc-300'}
+                                        animate="none"
+                                        className={`${isOn ? 'icon-swap text-primary' : 'text-zinc-300'}`}
                                     />
                                 </div>
                                 {isOn && (
                                     <div
                                         dir={t.language === 'ar' ? 'rtl' : 'ltr'}
-                                        className="mt-2.5 rounded-lg bg-surface p-3 text-[13px] leading-5 whitespace-pre-line text-zinc-700"
+                                        className="fade-in-up mt-2.5 rounded-lg bg-surface p-3 text-[13px] leading-5 whitespace-pre-line text-zinc-700"
                                     >
                                         {previewFor(t)}
                                     </div>
@@ -117,7 +104,6 @@ export default function TemplatePicker({ open, initialId, customerName, extraTem
                         Send to {customerName || 'customer'}
                     </button>
                 </div>
-            </div>
         </div>
     );
 }

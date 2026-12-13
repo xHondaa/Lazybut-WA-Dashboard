@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { authFetch } from '@/lib/auth-client';
 import RequireAuth from '@/components/RequireAuth';
@@ -50,6 +50,8 @@ function TemplateMaker() {
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState('');
     const [toast, setToast] = useState(null);
+    const toastTimer = useRef(null);
+    useEffect(() => () => clearTimeout(toastTimer.current), []);
     const [selected, setSelected] = useState(null);
 
     const load = useCallback(async () => {
@@ -112,7 +114,8 @@ function TemplateMaker() {
                 return;
             }
             setToast(`Sent to Meta. Status: ${STATUS_STYLE[data.status]?.label || data.status}`);
-            setTimeout(() => setToast(null), 3000);
+            clearTimeout(toastTimer.current);
+            toastTimer.current = setTimeout(() => setToast(null), 3000);
             setForm(EMPTY);
             setView('list');
             load();
@@ -195,10 +198,10 @@ function TemplateMaker() {
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="font-medium text-sm truncate">{t.name}</span>
                                                 <span
-                                                    className="h-5 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center whitespace-nowrap"
+                                                    className="trim h-5 px-1.5 rounded-md text-[11px] font-medium inline-flex items-center whitespace-nowrap"
                                                     style={{ background: s.bg, color: s.fg }}
                                                 >
-                                                    {s.label}
+                                                    <span>{s.label}</span>
                                                 </span>
                                             </div>
                                             <div className="text-xs text-muted mt-0.5">
@@ -228,7 +231,7 @@ function TemplateMaker() {
                     </section>
 
                     {/* Editor + preview */}
-                    <section className={`${view === 'new' ? 'flex' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 overflow-y-auto`}>
+                    <section className={`${view === 'new' ? 'flex push-in' : 'hidden md:flex'} flex-1 min-w-0 min-h-0 overflow-y-auto`}>
                         <form onSubmit={submit} className="w-full flex flex-col xl:flex-row gap-8 p-4 md:p-8">
                             <div className="flex-1 max-w-xl flex flex-col gap-5">
                                 <h2 className="hidden md:block text-[22px] font-semibold">New template</h2>
