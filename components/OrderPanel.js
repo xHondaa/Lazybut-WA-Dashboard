@@ -10,12 +10,31 @@ import {
     orderItems,
     orderNumber,
     orderPayment,
+    paymentFromGateway,
     orderTotal,
     shopifyOrderUrl,
     toMillis,
 } from '@/lib/inbox';
 
-export default function OrderPanel({ conversation, messages, status, onReconfirm, onClose }) {
+const FULFILLMENT = {
+    UNFULFILLED: 'Not shipped',
+    PARTIALLY_FULFILLED: 'Partly shipped',
+    FULFILLED: 'Shipped',
+    IN_PROGRESS: 'Preparing',
+    ON_HOLD: 'On hold',
+    SCHEDULED: 'Scheduled',
+};
+const FINANCIAL = {
+    PENDING: 'Payment pending',
+    PAID: 'Paid',
+    PARTIALLY_PAID: 'Partly paid',
+    REFUNDED: 'Refunded',
+    PARTIALLY_REFUNDED: 'Partly refunded',
+    VOIDED: 'Voided',
+    AUTHORIZED: 'Authorized',
+};
+
+export default function OrderPanel({ conversation, messages, status, shopify, onReconfirm, onClose }) {
     const [copied, setCopied] = useState(false);
     const order = conversation.latestOrder;
 
@@ -34,10 +53,13 @@ export default function OrderPanel({ conversation, messages, status, onReconfirm
 
     const vars = confirmationVars(messages);
     const num = orderNumber(order);
-    const address = orderAddress(order, vars);
-    const total = orderTotal(order, vars);
-    const items = orderItems(order);
-    const payment = orderPayment(order);
+    const address = shopify?.address || orderAddress(order, vars);
+    const total = shopify?.total || orderTotal(order, vars);
+    const items = shopify?.items?.length ? shopify.items : orderItems(order);
+    const payment = shopify ? paymentFromGateway(shopify.gateway) : orderPayment(order);
+    const shopifyLine = shopify
+        ? [FULFILLMENT[shopify.fulfillmentStatus], FINANCIAL[shopify.financialStatus]].filter(Boolean).join(' · ')
+        : '';
     const pastOrders = conversation.orders.filter((o) => o !== order);
 
     const copyAddress = async () => {
@@ -60,6 +82,7 @@ export default function OrderPanel({ conversation, messages, status, onReconfirm
                     <StatusBadge status={status} />
                     {payment && <PaymentBadge type={payment} />}
                 </div>
+                {shopifyLine && <div className="mt-2 text-xs text-muted">Shopify: {shopifyLine}</div>}
             </div>
 
             {address && (
@@ -75,7 +98,7 @@ export default function OrderPanel({ conversation, messages, status, onReconfirm
                             {copied ? 'Copied' : 'Copy'}
                         </button>
                     </div>
-                    <p className="text-sm font-medium mt-1.5 leading-5">{address}</p>
+                    <p dir="auto" className="text-sm font-medium mt-1.5 leading-5 text-start">{address}</p>
                 </div>
             )}
 
@@ -121,7 +144,7 @@ export default function OrderPanel({ conversation, messages, status, onReconfirm
                     </button>
                 )}
                 <a
-                    href={shopifyOrderUrl(order)}
+                    href={shopify?.url || shopifyOrderUrl(order)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="h-11 rounded-[10px] border border-line inline-flex items-center justify-center gap-1.5 font-medium hover:bg-surface"

@@ -42,6 +42,34 @@ function useNotifications() {
     return [on, toggle];
 }
 
+// Live order details from Shopify, cached per order number for this visit.
+const shopifyCache = new Map();
+
+function fetchShopifyOrder(number) {
+    if (!shopifyCache.has(number)) {
+        const p = authFetch(`/api/order?number=${number}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null);
+        shopifyCache.set(number, p);
+        // Don't cache failures, so the next open tries again.
+        p.then((d) => !d && shopifyCache.delete(number));
+    }
+    return shopifyCache.get(number);
+}
+
+function useShopifyOrder(number) {
+    const [state, setState] = useState({ number: null, data: null });
+    useEffect(() => {
+        if (!number) return;
+        let alive = true;
+        fetchShopifyOrder(number).then((data) => alive && setState({ number, data }));
+        return () => {
+            alive = false;
+        };
+    }, [number]);
+    return state.number === number ? state.data : null;
+}
+
 function Dashboard() {
     const [orderConvs, setOrderConvs] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(true);
@@ -210,7 +238,10 @@ function Dashboard() {
             .sort((a, b) => b.lastAt - a.lastAt);
     }, [rows, search, filter]);
 
-    const selectedRow = rows.find((r) => r.phone === selectedPhone) || null;
+    const selectedRowBase = rows.find((r) => r.phone === selectedPhone) || null;
+    const shopifyOrder = useShopifyOrder(selectedRowBase?.orderNum || null);
+    const selectedRow =
+        selectedRowBase && shopifyOrder?.cancelled ? { ...selectedRowBase, status: 'cancelled' } : selectedRowBase;
 
     // ---------- Sending ----------
 
@@ -314,6 +345,7 @@ function Dashboard() {
                         conversation={selectedConv}
                         messages={threadMessages}
                         status={selectedRow?.status}
+                        shopify={shopifyOrder}
                         localMessages={localByPhone[selectedConv.phone] || []}
                         onBack={() => setSelectedPhone(null)}
                         onOpenTemplates={openTemplates}
@@ -336,6 +368,7 @@ function Dashboard() {
                         conversation={selectedConv}
                         messages={threadMessages}
                         status={selectedRow?.status}
+                        shopify={shopifyOrder}
                         onReconfirm={() => openTemplates('order_reconfirm_en')}
                     />
                 </aside>
@@ -350,6 +383,7 @@ function Dashboard() {
                             conversation={selectedConv}
                             messages={threadMessages}
                             status={selectedRow?.status}
+                            shopify={shopifyOrder}
                             onReconfirm={() => openTemplates('order_reconfirm_en')}
                             onClose={() => setOrderSheet(false)}
                         />

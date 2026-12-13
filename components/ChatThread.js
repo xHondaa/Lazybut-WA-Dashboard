@@ -56,6 +56,7 @@ export default function ChatThread({
     conversation,
     messages,
     status,
+    shopify,
     localMessages,
     onBack,
     onOpenTemplates,
@@ -106,8 +107,8 @@ export default function ChatThread({
 
     const order = conversation.latestOrder;
     const vars = confirmationVars(messages);
-    const itemCount = orderItems(order).reduce((s, i) => s + i.quantity, 0);
-    const total$ = orderTotal(order, vars);
+    const itemCount = (shopify?.items || orderItems(order)).reduce((s, i) => s + i.quantity, 0);
+    const total$ = shopify?.total || orderTotal(order, vars);
 
     let lastDay = null;
 
