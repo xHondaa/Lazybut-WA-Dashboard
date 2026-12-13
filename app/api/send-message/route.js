@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/verify-token';
 
 export async function POST(request) {
+    const { error: authError } = await requireUser(request);
+    if (authError) return authError;
+
     try {
         const { phone, message, order_number } = await request.json();
 

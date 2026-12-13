@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/verify-token';
 
 export async function POST(request) {
+    const { error: authError } = await requireUser(request);
+    if (authError) return authError;
+
     try {
-        const { phone, templateName, variables, order_number } = await request.json();
+        const { phone, templateName, variables, order_number, languageCode } = await request.json();
 
         if (!phone || !templateName) {
             return NextResponse.json(
@@ -25,7 +29,8 @@ export async function POST(request) {
                 phone: phone.replace('+', ''),
                 templateName: templateName,
                 variables: variables || {},
-                order_number: order_number
+                order_number: order_number,
+                ...(languageCode ? { languageCode } : {})
             })
         });
 
