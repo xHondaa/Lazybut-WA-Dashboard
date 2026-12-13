@@ -101,6 +101,8 @@ export default function Dashboard() {
             limit(200)
         );
 
+        let isFirstSnapshot = true;
+
         const unsub = onSnapshot(q, (snapshot) => {
             const phoneMap = {};
 
@@ -125,9 +127,13 @@ export default function Dashboard() {
                 }
             });
 
-            // Send browser notifications for NEW inbound messages only
+            // Send browser notifications for NEW inbound messages only.
+            // The first snapshot holds the 200 latest messages, so skip it.
+            const skipNotifications = isFirstSnapshot;
+            isFirstSnapshot = false;
+
             snapshot.docChanges().forEach((change) => {
-                if (change.type === 'added') {
+                if (change.type === 'added' && !skipNotifications) {
                     const data = change.doc.data();
 
                     if (data.direction === 'inbound') {
@@ -140,11 +146,17 @@ export default function Dashboard() {
                                             (data.message_type === 'audio' || data.message_type === 'voice' ? '🎤 Voice message' :
                                                 `[${data.message_type}]`))));
 
-                            new Notification('New WhatsApp Message', {
-                                body: `From +${phone}: ${messageText.substring(0, 100)}`,
-                                icon: '/favicon.ico',
-                                tag: phone,
-                            });
+                            // Mobile Chrome throws on `new Notification`, which used to
+                            // stop the conversation list from updating. Ignore it there.
+                            try {
+                                new Notification('New WhatsApp Message', {
+                                    body: `From +${phone}: ${messageText.substring(0, 100)}`,
+                                    icon: '/favicon.ico',
+                                    tag: phone,
+                                });
+                            } catch (err) {
+                                console.warn('Notification not supported here:', err);
+                            }
                         }
                     }
                 }
