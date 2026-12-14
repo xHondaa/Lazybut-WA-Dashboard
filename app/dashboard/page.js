@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useOrderLinks } from '@/lib/order-links';
 import { authFetch, signOut } from '@/lib/auth-client';
 import { getTemplateContent } from '@/lib/templates';
 import RequireAuth from '@/components/RequireAuth';
@@ -191,13 +192,32 @@ function Dashboard() {
         })();
     }, []);
 
+    const orderLinks = useOrderLinks();
+
     const allConvs = useMemo(() => {
         const known = new Set(orderConvs.map((c) => c.phone));
         const orderless = Object.keys(recentByPhone)
             .filter((p) => !known.has(p))
             .map((p) => ({ phone: p, phone_e164: `+${p}`, name: null, orders: [], latestOrder: null }));
-        return [...orderConvs, ...orderless];
-    }, [orderConvs, recentByPhone]);
+
+        // An order linked by hand replaces the phone match. Use the Firebase
+        // order when we have it; otherwise just the number, and Shopify fills in the rest.
+        const allOrders = orderConvs.flatMap((c) => c.orders);
+        const withLink = (c) => {
+            const link = orderLinks[c.phone];
+            if (!link?.order_number) return c;
+            const n = String(link.order_number);
+            const found = allOrders.find((o) => orderNumber(o) === n);
+            const o = found ? { ...found, manual_link: link } : { id: `link-${n}`, order_number: n, manual_link: link };
+            return {
+                ...c,
+                name: c.name || found?.name || null,
+                latestOrder: o,
+                orders: [o, ...c.orders.filter((x) => orderNumber(x) !== n)],
+            };
+        };
+        return [...orderConvs, ...orderless].map(withLink);
+    }, [orderConvs, recentByPhone, orderLinks]);
 
     const selectedConv = allConvs.find((c) => c.phone === selectedPhone) || null;
     const threadMessages = useThreadMessages(selectedPhone);
@@ -381,6 +401,7 @@ function Dashboard() {
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
                         onReconfirm={() => openTemplates('order_reconfirm_en')}
+                        onToast={showToast}
                     />
                 </aside>
             )}
@@ -401,6 +422,7 @@ function Dashboard() {
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
                         onReconfirm={() => openTemplates('order_reconfirm_en')}
+                        onToast={showToast}
                         onClose={() => setOrderSheet(false)}
                     />
                 )}

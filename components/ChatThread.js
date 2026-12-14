@@ -185,6 +185,18 @@ export default function ChatThread({
                     <span className="text-sm font-semibold underline underline-offset-2">Details</span>
                 </button>
             )}
+            {!order && (
+                <button
+                    type="button"
+                    onClick={onOpenOrder}
+                    data-nopress
+                    className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-line bg-panel text-left shrink-0"
+                >
+                    <Icon name="link" size={20} className="text-zinc-600" />
+                    <span className="flex-1 min-w-0 text-small text-muted truncate">No order linked to this chat</span>
+                    <span className="text-sm font-semibold underline underline-offset-2">Link order</span>
+                </button>
+            )}
 
             {/* Messages */}
             <div
