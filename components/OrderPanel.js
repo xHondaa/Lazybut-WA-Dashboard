@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { Badge, PaymentBadge, ProductThumb, StatusBadge } from '@/components/ui';
+import { authFetch } from '@/lib/auth-client';
+import { linkOrder, unlinkOrder } from '@/lib/order-links';
 import {
     confirmationVars,
     formatEGP,
@@ -50,10 +52,12 @@ const dayTime = (iso) =>
 const LABEL = 'text-[11px] leading-[14px] font-semibold tracking-[0.06em] text-muted';
 const CARD = 'rounded-card border border-line p-4 flex flex-col gap-3';
 
-export default function OrderPanel({ conversation, messages, status, shopify, onReconfirm, onClose }) {
+export default function OrderPanel({ conversation, messages, status, shopify, onReconfirm, onToast, onClose }) {
     // A previous order opened from the list. Lives here so the panel and
     // the phone sheet both show it in place.
     const [viewing, setViewing] = useState(null);
+    // Picking a different order for this chat by hand.
+    const [linking, setLinking] = useState(false);
     const rootRef = useRef(null);
     const order = conversation.latestOrder;
 
@@ -62,7 +66,54 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
     useEffect(() => {
         rootRef.current?.parentElement?.closest('.overflow-y-auto')?.scrollTo({ top: 0 });
         rootRef.current?.parentElement?.scrollTo?.({ top: 0 });
-    }, [viewing]);
+    }, [viewing, linking]);
+
+    if (linking && order) {
+        return (
+            <div ref={rootRef} className="p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2 min-h-9">
+                    <button
+                        type="button"
+                        onClick={() => setLinking(false)}
+                        aria-label="Back to order"
+                        className="h-9 w-9 -ml-2 inline-flex items-center justify-center rounded-full hover:bg-surface"
+                    >
+                        <Icon name="arrow_back" size={20} />
+                    </button>
+                    <span className="flex-1 text-title-s font-semibold">Change order</span>
+                    {onClose && <CloseButton onClose={onClose} />}
+                </div>
+                <p className="text-small text-muted">
+                    Now showing #BUT{orderNumber(order)}
+                    {order.manual_link ? ', linked by hand.' : ', matched by phone number.'}
+                </p>
+                <LinkOrder
+                    phone={conversation.phone}
+                    current={orderNumber(order)}
+                    onToast={onToast}
+                    onDone={() => setLinking(false)}
+                />
+                {order.manual_link && (
+                    <button
+                        type="button"
+                        onClick={async () => {
+                            try {
+                                await unlinkOrder(conversation.phone);
+                                onToast?.('Link removed');
+                                setLinking(false);
+                            } catch (err) {
+                                console.error(err);
+                                onToast?.("Couldn't remove the link", 'error');
+                            }
+                        }}
+                        className="h-11 px-4 rounded-control border border-line text-body font-semibold text-danger hover:bg-red-50"
+                    >
+                        Remove link
+                    </button>
+                )}
+            </div>
+        );
+    }
 
     if (viewing) {
         return (
@@ -79,9 +130,10 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                 <div>
                     <StatusBadge status="no_order" />
                 </div>
-                <p className="text-[13px] leading-[18px] text-muted">
-                    This number has no Shopify order yet. Messages still show here.
+                <p className="text-small text-muted">
+                    No order matches this number. If the customer ordered with another phone, link the order here.
                 </p>
+                <LinkOrder phone={conversation.phone} onToast={onToast} />
             </div>
         );
     }
@@ -110,6 +162,14 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                     {payment && <PaymentBadge type={payment} />}
                 </div>
                 {metaLine && <div className="text-[13px] leading-[18px] text-muted">{metaLine}</div>}
+                {order.manual_link && (
+                    <div className="flex items-center gap-1.5 text-small text-muted">
+                        <Icon name="link" size={14} animate="none" />
+                        <span className="truncate">
+                            Linked by hand{order.manual_link.linked_by ? ` by ${order.manual_link.linked_by.split('@')[0]}` : ''}
+                        </span>
+                    </div>
+                )}
             </div>
 
             {(items.length > 0 || total) && <ItemsCard items={items} total={total} />}
@@ -123,14 +183,200 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                     <button
                         type="button"
                         onClick={onReconfirm}
-                        className="flex-1 h-11 px-4 rounded-control bg-primary text-white text-[15px] font-semibold hover:bg-primary-hover"
+                        className={`${onClose ? 'flex-1' : ''} h-11 shrink-0 px-4 rounded-control bg-primary text-white text-[15px] font-semibold hover:bg-primary-hover`}
                     >
                         Send reconfirm
                     </button>
                 )}
                 <ShopifyLink href={shopify?.url || shopifyOrderUrl(order)} grow={!onClose} />
             </div>
+            <button
+                type="button"
+                onClick={() => setLinking(true)}
+                className="self-center h-9 px-3 rounded-control inline-flex items-center gap-1.5 text-small font-semibold text-muted hover:bg-surface hover:text-foreground"
+            >
+                <Icon name="link" size={16} />
+                Wrong order? Change it
+            </button>
         </div>
+    );
+}
+
+function CloseButton({ onClose }) {
+    return (
+        <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close order details"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-full border border-line hover:bg-surface"
+        >
+            <Icon name="close" size={18} />
+        </button>
+    );
+}
+
+// Find a Shopify order by number, show it, then link it to this chat.
+function LinkOrder({ phone, current = null, onToast, onDone }) {
+    const [value, setValue] = useState('');
+    const [found, setFound] = useState(null); // { state: 'loading'|'found'|'not_found'|'offline'|'error', number, order }
+    const [saving, setSaving] = useState(false);
+    const inputRef = useRef(null);
+    const inputId = useId();
+
+    useEffect(() => {
+        // Phones open the keyboard over the sheet; only focus on wide screens.
+        if (window.matchMedia('(min-width: 1024px)').matches) inputRef.current?.focus();
+    }, []);
+
+    const number = value;
+
+    const find = async (e) => {
+        e.preventDefault();
+        if (!number) return;
+        if (number === current) {
+            setFound({ state: 'same', number });
+            return;
+        }
+        setFound({ state: 'loading', number });
+        try {
+            const res = await authFetch(`/api/order?number=${number}`);
+            if (res.ok) setFound({ state: 'found', number, order: await res.json() });
+            else if (res.status === 404) setFound({ state: 'not_found', number });
+            else if (res.status === 503) setFound({ state: 'offline', number });
+            else setFound({ state: 'error', number });
+        } catch {
+            setFound({ state: 'error', number });
+        }
+    };
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            await linkOrder(phone, found.number);
+            onToast?.(`#BUT${found.number} linked to this chat`);
+            onDone?.();
+        } catch (err) {
+            console.error(err);
+            onToast?.("Couldn't link the order. Check Firestore rules.", 'error');
+            setSaving(false);
+        }
+    };
+
+    const o = found?.state === 'found' ? found.order : null;
+    const itemCount = o ? o.items.reduce((s, i) => s + i.quantity, 0) : 0;
+
+    return (
+        <div className="flex flex-col gap-3">
+            <form onSubmit={find} className="flex flex-col gap-2">
+                <label htmlFor={inputId} className={LABEL}>
+                    ORDER NUMBER
+                </label>
+                <div className="flex gap-2">
+                    <div className="flex-1 min-w-0 h-11 rounded-control border border-line flex items-center px-3 gap-1 focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-200">
+                        <span className="text-body text-muted">#BUT</span>
+                        <input
+                            ref={inputRef}
+                            id={inputId}
+                            name="order-number"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="4821"
+                            value={value}
+                            onChange={(e) => {
+                                // Pasting "#BUT4821" keeps only the digits.
+                                setValue(e.target.value.replace(/\D/g, '').slice(0, 10));
+                                if (found && found.state !== 'loading') setFound(null);
+                            }}
+                            className="flex-1 min-w-0 bg-transparent outline-none text-body tabular-nums"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={!number || found?.state === 'loading'}
+                        className="h-11 px-4 rounded-control border border-line text-body font-semibold hover:bg-surface disabled:opacity-50"
+                    >
+                        {found?.state === 'loading' ? 'Finding…' : 'Find'}
+                    </button>
+                </div>
+            </form>
+
+            {found?.state === 'not_found' && (
+                <p role="alert" className="text-small text-red-700">
+                    No order #BUT{found.number} in Shopify.
+                </p>
+            )}
+            {found?.state === 'error' && (
+                <p role="alert" className="text-small text-red-700">
+                    Couldn&apos;t reach Shopify. Try again.
+                </p>
+            )}
+            {found?.state === 'same' && (
+                <p className="text-small text-muted">This chat already shows #BUT{found.number}.</p>
+            )}
+
+            {found?.state === 'offline' && (
+                <div className={CARD}>
+                    <p className="text-small text-muted">
+                        Shopify isn&apos;t connected, so the number can&apos;t be checked. Link it only if you&apos;re sure.
+                    </p>
+                    <LinkButton saving={saving} onClick={save} label={`Link #BUT${found.number} anyway`} />
+                </div>
+            )}
+
+            {o && (
+                <div className={`${CARD} fade-in-up`}>
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                            <span className="text-title-s font-semibold tabular-nums">{o.name}</span>
+                            <span className="text-small text-muted tabular-nums">
+                                {[day(o.createdAt), itemCount ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : '', o.total ? formatEGP(o.total) : '']
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </span>
+                        </div>
+                        {(() => {
+                            const b = pastBadge(o);
+                            return (
+                                <Badge bg={b.bg} fg={b.fg}>
+                                    {b.label}
+                                </Badge>
+                            );
+                        })()}
+                    </div>
+                    {o.items.length > 0 && (
+                        <ul className="flex flex-col gap-2">
+                            {o.items.slice(0, 3).map((it, i) => (
+                                <li key={i} className="flex items-center gap-3">
+                                    <ProductThumb src={it.image} alt={it.name} size={40} />
+                                    <span className="flex-1 min-w-0 text-small truncate">
+                                        {it.quantity > 1 ? `${it.quantity} × ` : ''}
+                                        {it.name}
+                                    </span>
+                                </li>
+                            ))}
+                            {o.items.length > 3 && (
+                                <li className="text-small text-muted">+{o.items.length - 3} more</li>
+                            )}
+                        </ul>
+                    )}
+                    {o.address && <p className="text-small text-muted">{o.address}</p>}
+                    <LinkButton saving={saving} onClick={save} label="Link to this chat" />
+                </div>
+            )}
+        </div>
+    );
+}
+
+function LinkButton({ saving, onClick, label }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={saving}
+            className="h-11 px-4 rounded-control bg-primary text-white text-body font-semibold hover:bg-primary-hover disabled:opacity-50"
+        >
+            {saving ? 'Linking…' : label}
+        </button>
     );
 }
 
