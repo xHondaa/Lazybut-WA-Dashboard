@@ -53,6 +53,32 @@ export function useThreadMessages(phone) {
     return messages;
 }
 
+
+// Plain-language reasons for WhatsApp Cloud API delivery errors.
+// The bot saves error_code / error_title / error_message on failed messages.
+const FAIL_REASONS = {
+    131026: "Number isn't on WhatsApp, or the app is too old.",
+    131049: 'WhatsApp held it back (per-person limit on marketing messages).',
+    131050: 'Customer stopped marketing messages from us.',
+    131047: 'Over 24h since their last message. Send a template.',
+    131056: 'Too many messages to this number. Try later.',
+    131021: "Can't message our own number.",
+    131042: 'WhatsApp billing problem on our account.',
+    131031: 'Our WhatsApp account is locked.',
+    130472: 'WhatsApp test group. Not sent on purpose by Meta.',
+    132000: "Template fields don't match the approved template.",
+    132001: "Template doesn't exist or isn't approved in this language.",
+    132012: 'Template field format is wrong.',
+    132015: 'Template is paused for low quality.',
+    132016: 'Template is disabled for low quality.',
+};
+function failReason(msg) {
+    if (!msg) return '';
+    const code = Number(msg.error_code);
+    if (FAIL_REASONS[code]) return FAIL_REASONS[code];
+    return msg.error_message || msg.error_title || '';
+}
+
 export default function ChatThread({
     conversation,
     messages,
@@ -334,6 +360,11 @@ function Bubble({ msg, ms, reactions, onRetry, isNew, onOpenPhoto, tight }) {
                     <div className="flex items-center justify-end gap-1.5 mt-1 text-xs">
                         <Icon animate="none" name="error" size={14} className="text-danger" />
                         <span className="font-medium text-danger">Not sent.</span>
+                        {failReason(msg) && (
+                            <span className="text-muted" title={[msg.error_code, msg.error_title, msg.error_message].filter(Boolean).join(' · ')}>
+                                {failReason(msg)}
+                            </span>
+                        )}
                         {msg.message_type === 'text' && msg.text && (
                             <button type="button" onClick={() => onRetry(msg.text)} className="font-semibold underline underline-offset-2">
                                 Try again
