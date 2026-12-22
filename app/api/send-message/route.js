@@ -20,7 +20,8 @@ export async function POST(request) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                // Add any auth headers your Railway app needs
+                // The bot checks this token too, so only signed-in people can send.
+                Authorization: request.headers.get('authorization'),
             },
             body: JSON.stringify({
                 phone: phone.replace('+', ''),
