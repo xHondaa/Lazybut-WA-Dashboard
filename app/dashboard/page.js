@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { collection, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useOrderLinks } from '@/lib/order-links';
 import { isProblem, useDeliveries, useDelivery } from '@/lib/deliveries';
@@ -24,6 +24,8 @@ export default function DashboardPage() {
         </RequireAuth>
     );
 }
+
+const RECENT_MESSAGES = 1000;
 
 function phoneOf(raw) {
     return (raw || '').replace('+', '');
@@ -97,37 +99,39 @@ function Dashboard() {
         toastTimer.current = setTimeout(() => setToast(null), 2800);
     }, []);
 
-    // Orders, grouped by phone. Newest order first.
-    useEffect(() => {
-        (async () => {
-            try {
-                const snap = await getDocs(
-                    query(collection(db, 'orders'), orderBy('confirmation_sent_at', 'desc'), limit(500)),
-                );
-                const groups = {};
-                snap.docs.forEach((d) => {
-                    const o = { id: d.id, ...d.data() };
-                    const phone = phoneOf(o.phone_e164);
-                    if (!phone) return;
-                    if (!groups[phone]) {
-                        groups[phone] = { phone, phone_e164: o.phone_e164, name: o.name, orders: [], latestOrder: o };
-                    }
-                    groups[phone].orders.push(o);
-                });
-                setOrderConvs(Object.values(groups));
-            } catch (err) {
-                console.error('Error loading orders:', err);
-            } finally {
-                setLoadingOrders(false);
-            }
-        })();
-    }, []);
+    // Orders, grouped by phone, live. Newest order first.
+    useEffect(
+        () =>
+            onSnapshot(
+                query(collection(db, 'orders'), orderBy('confirmation_sent_at', 'desc'), limit(500)),
+                (snap) => {
+                    const groups = {};
+                    snap.docs.forEach((d) => {
+                        const o = { id: d.id, ...d.data() };
+                        const phone = phoneOf(o.phone_e164);
+                        if (!phone) return;
+                        if (!groups[phone]) {
+                            groups[phone] = { phone, phone_e164: o.phone_e164, name: o.name, orders: [], latestOrder: o };
+                        }
+                        groups[phone].orders.push(o);
+                    });
+                    setOrderConvs(Object.values(groups));
+                    setLoadingOrders(false);
+                },
+                (err) => {
+                    console.error('Orders listener failed:', err);
+                    setLoadingOrders(false);
+                },
+            ),
+        [],
+    );
 
-    // Latest 200 messages, live. Drives previews, unread counts and alerts.
+    // Latest messages, live. Drives previews, unread counts and alerts.
+    // A chat whose messages fall outside this window can't show as "Needs reply".
     useEffect(() => {
         let first = true;
         return onSnapshot(
-            query(collection(db, 'whatsappMessages'), orderBy('timestamp', 'desc'), limit(200)),
+            query(collection(db, 'whatsappMessages'), orderBy('timestamp', 'desc'), limit(RECENT_MESSAGES)),
             (snap) => {
                 const map = {};
                 snap.docs.forEach((d) => {
