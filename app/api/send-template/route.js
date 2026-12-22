@@ -24,6 +24,8 @@ export async function POST(request) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                // The bot checks this token too, so only signed-in people can send.
+                Authorization: request.headers.get('authorization'),
             },
             body: JSON.stringify({
                 phone: phone.replace('+', ''),
