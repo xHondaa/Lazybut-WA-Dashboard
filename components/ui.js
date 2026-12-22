@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { usePresence } from '@/components/Overlay';
+import { DELIVERY, showsDelivery } from '@/lib/deliveries';
 import { avatarColor, initials, STATUS, PAYMENT } from '@/lib/inbox';
 
 export function Avatar({ name, size = 40 }) {
@@ -38,6 +39,21 @@ export function StatusBadge({ status }) {
         >
             <span>{s.label}</span>
         </span>
+    );
+}
+
+// Bosta status once the parcel is moving, otherwise the order status.
+// A cancelled order keeps its badge, so a cancelled parcel on the road stands out.
+export function OrderBadges({ status, delivery }) {
+    if (!showsDelivery(delivery)) return <StatusBadge status={status} />;
+    const d = DELIVERY[delivery.status];
+    return (
+        <>
+            {status === 'cancelled' && <StatusBadge status="cancelled" />}
+            <Badge bg={d.bg} fg={d.fg}>
+                {d.label}
+            </Badge>
+        </>
     );
 }
 

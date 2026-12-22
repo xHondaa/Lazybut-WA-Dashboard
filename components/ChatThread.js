@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { DELIVERY } from '@/lib/deliveries';
 import { getTemplateContent } from '@/lib/templates';
 import Icon from '@/components/Icon';
 import PhotoViewer from '@/components/PhotoViewer';
-import { Avatar, IconButton, StatusBadge } from '@/components/ui';
+import { Avatar, IconButton, OrderBadges } from '@/components/ui';
 import {
     clockTime,
     confirmationVars,
@@ -54,6 +55,13 @@ export function useThreadMessages(phone) {
 }
 
 
+// The first steps (waiting, picked up, on the way) are routine. Showing them
+// in every chat is noise; the order panel has the full list.
+const CHAT_STEPS = new Set([
+    'out_for_delivery', 'delivered', 'failed', 'pickup_failed', 'on_hold', 'needs_action',
+    'investigation', 'lost', 'damaged', 'coming_back', 'returned', 'cancelled',
+]);
+
 // Plain-language reasons for WhatsApp Cloud API delivery errors.
 // The bot saves error_code / error_title / error_message on failed messages.
 const FAIL_REASONS = {
@@ -84,6 +92,7 @@ export default function ChatThread({
     messages,
     status,
     shopify,
+    delivery,
     localMessages,
     onBack,
     onOpenTemplates,
@@ -117,6 +126,18 @@ export default function ChatThread({
         return { list: l, reactions: r };
     }, [messages]);
 
+    // Bosta steps sit between the messages, at the time they happened. Steps
+    // older than the first message would push the chat down, so they stay in
+    // the order panel only.
+    const timeline = useMemo(() => {
+        const first = list.length ? messageMillis(list[0]) : 0;
+        const steps = (delivery?.steps || [])
+            .filter((s) => CHAT_STEPS.has(s.s) && DELIVERY[s.s])
+            .map((s) => ({ id: `step-${s.s}-${s.at}`, step: s, ms: new Date(s.at).getTime() }))
+            .filter((s) => s.ms >= first);
+        return [...list.map((msg) => ({ id: msg.id, msg, ms: messageMillis(msg) })), ...steps].sort((a, b) => a.ms - b.ms);
+    }, [list, delivery]);
+
     // Every customer photo in this chat, oldest first, for the viewer.
     const photos = useMemo(
         () =>
@@ -127,7 +148,7 @@ export default function ChatThread({
     );
     const openPhoto = (id) => setPhotoIndex(photos.findIndex((p) => p.id === id));
 
-    const total = list.length + localMessages.length;
+    const total = timeline.length + localMessages.length;
     const localCount = localMessages.length;
     const lastLocal = useRef(localCount);
     // Jump to the end when the chat opens. After that, follow new messages
@@ -205,7 +226,7 @@ export default function ChatThread({
                         </div>
                         <div className="text-xs text-muted truncate flex items-center gap-1.5">
                             {itemCount > 0 && <span>{itemCount} items ·</span>}
-                            <StatusBadge status={status} />
+                            <OrderBadges status={status} delivery={delivery} />
                         </div>
                     </div>
                     <span className="text-sm font-semibold underline underline-offset-2">Details</span>
@@ -232,21 +253,21 @@ export default function ChatThread({
                 }}
                 className="flex-1 min-h-0 overflow-y-auto bg-panel px-4 md:px-6 py-4"
             >
-                {list.length === 0 && localMessages.length === 0 && (
+                {timeline.length === 0 && localMessages.length === 0 && (
                     <div className="h-full flex items-center justify-center text-sm text-muted">No messages yet</div>
                 )}
-                {list.map((msg, idx) => {
-                    const next = list[idx + 1];
-                    const sameNext = next && next.direction === msg.direction;
-                    const ms = messageMillis(msg);
+                {timeline.map(({ id, msg, step, ms }, idx) => {
+                    const next = timeline[idx + 1]?.msg;
+                    const sameNext = msg && next && next.direction === msg.direction;
                     const day = new Date(ms).toDateString();
                     const showDay = day !== lastDay;
                     lastDay = day;
-                    const r = msg.message_id ? reactions[msg.message_id] : null;
+                    const r = msg?.message_id ? reactions[msg.message_id] : null;
                     return (
-                        <div key={msg.id}>
+                        <div key={id}>
                             {showDay && <DayChip label={dayLabel(ms)} />}
-                            <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} onOpenPhoto={openPhoto} tight={sameNext} isNew={msg.direction !== 'outbound' && ms > openedAt} />
+                            {step && <StepChip step={step} ms={ms} />}
+                            {msg && <Bubble msg={msg} ms={ms} reactions={r} onRetry={onSendText} onOpenPhoto={openPhoto} tight={sameNext} isNew={msg.direction !== 'outbound' && ms > openedAt} />}
                         </div>
                     );
                 })}
@@ -321,6 +342,21 @@ function DayChip({ label }) {
     return (
         <div className="flex justify-center my-3">
             <span className="text-[11px] font-medium text-muted bg-surface rounded-badge px-2 py-0.5">{label}</span>
+        </div>
+    );
+}
+
+// One Bosta step in the chat: "Delivery failed · Customer not answering · 2:48 PM".
+function StepChip({ step, ms }) {
+    const d = DELIVERY[step.s];
+    return (
+        <div className="flex justify-center my-3">
+            <span
+                className={`text-[11px] font-medium text-center rounded-badge px-2 py-0.5 ${d.problem ? '' : 'text-muted bg-surface'}`}
+                style={d.problem ? { background: d.bg, color: d.fg } : undefined}
+            >
+                {[d.label, step.reason, clockTime(ms)].filter(Boolean).join(' · ')}
+            </span>
         </div>
     );
 }
