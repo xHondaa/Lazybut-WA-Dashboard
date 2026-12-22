@@ -174,6 +174,13 @@ export default function OrderPanel({ conversation, messages, status, shopify, de
             </div>
 
             {delivery && DELIVERY[delivery.status] && <DeliveryCard delivery={delivery} />}
+            {delivery === null && (
+                <div className={CARD}>
+                    <span className={LABEL}>DELIVERY · BOSTA</span>
+                    <p className="text-[15px] leading-5 font-medium">Not shipped with Bosta yet.</p>
+                    <p className="text-small text-muted">The Bosta link shows here once the shipment is created.</p>
+                </div>
+            )}
 
             {(items.length > 0 || total) && <ItemsCard items={items} total={total} />}
 
