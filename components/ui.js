@@ -45,11 +45,11 @@ export function StatusBadge({ status }) {
 // Bosta status once the parcel is moving, otherwise the order status.
 // A cancelled order keeps its badge, so a cancelled parcel on the road stands out.
 export function OrderBadges({ status, delivery }) {
-    if (!showsDelivery(delivery)) return <StatusBadge status={status} />;
-    const d = DELIVERY[delivery.status];
+    const d = DELIVERY[delivery?.status];
+    if (!d) return <StatusBadge status={status} />;
     return (
         <>
-            {status === 'cancelled' && <StatusBadge status="cancelled" />}
+            {(status === 'cancelled' || !showsDelivery(delivery)) && <StatusBadge status={status} />}
             <Badge bg={d.bg} fg={d.fg}>
                 {d.label}
             </Badge>

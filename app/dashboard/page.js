@@ -273,7 +273,7 @@ function Dashboard() {
     const selectedRowBase = rows.find((r) => r.phone === selectedPhone) || null;
     const shopifyOrder = useShopifyOrder(selectedRowBase?.orderNum || null);
     const deliveryFull = useDelivery(selectedRowBase?.orderNum || null);
-    const delivery = deliveryFull || selectedRowBase?.delivery || null;
+    const delivery = deliveryFull ?? selectedRowBase?.delivery ?? deliveryFull;
     const selectedRow =
         selectedRowBase && shopifyOrder?.cancelled ? { ...selectedRowBase, status: 'cancelled' } : selectedRowBase;
 
