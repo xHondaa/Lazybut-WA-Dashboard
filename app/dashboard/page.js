@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useOrderLinks } from '@/lib/order-links';
+import { phoneKey } from '@/lib/phone';
 import { isProblem, useDeliveries, useDelivery } from '@/lib/deliveries';
 import { authFetch, signOut } from '@/lib/auth-client';
 import { getTemplateContent } from '@/lib/templates';
@@ -26,10 +27,6 @@ export default function DashboardPage() {
 }
 
 const RECENT_MESSAGES = 1000;
-
-function phoneOf(raw) {
-    return (raw || '').replace('+', '');
-}
 
 function useNotifications() {
     const [on, setOn] = useState(
@@ -108,10 +105,10 @@ function Dashboard() {
                     const groups = {};
                     snap.docs.forEach((d) => {
                         const o = { id: d.id, ...d.data() };
-                        const phone = phoneOf(o.phone_e164);
+                        const phone = phoneKey(o.phone_e164);
                         if (!phone) return;
                         if (!groups[phone]) {
-                            groups[phone] = { phone, phone_e164: o.phone_e164, name: o.name, orders: [], latestOrder: o };
+                            groups[phone] = { phone, phone_e164: `+${phone}`, name: o.name, orders: [], latestOrder: o };
                         }
                         groups[phone].orders.push(o);
                     });
@@ -136,7 +133,7 @@ function Dashboard() {
                 const map = {};
                 snap.docs.forEach((d) => {
                     const m = { id: d.id, ...d.data() };
-                    const phone = phoneOf(m.customer);
+                    const phone = phoneKey(m.customer);
                     if (!phone) return;
                     (map[phone] ||= []).push(m);
                 });
@@ -149,7 +146,7 @@ function Dashboard() {
                     if (ch.type !== 'added') return;
                     const m = ch.doc.data();
                     if (m.direction !== 'inbound' || m.message_type === 'reaction') return;
-                    const phone = phoneOf(m.customer);
+                    const phone = phoneKey(m.customer);
                     // Mobile Chrome throws on `new Notification`; ignore it there.
                     try {
                         new Notification('New WhatsApp message', {
