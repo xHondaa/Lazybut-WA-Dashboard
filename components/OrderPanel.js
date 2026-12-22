@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { Badge, PaymentBadge, ProductThumb, StatusBadge } from '@/components/ui';
+import { bostaUrl, DELIVERY, deliverySummary, showsDelivery } from '@/lib/deliveries';
+import { Badge, OrderBadges, PaymentBadge, ProductThumb, StatusBadge } from '@/components/ui';
 import { authFetch } from '@/lib/auth-client';
 import { linkOrder, unlinkOrder } from '@/lib/order-links';
 import {
@@ -52,7 +53,7 @@ const dayTime = (iso) =>
 const LABEL = 'text-[11px] leading-[14px] font-semibold tracking-[0.06em] text-muted';
 const CARD = 'rounded-card border border-line p-4 flex flex-col gap-3';
 
-export default function OrderPanel({ conversation, messages, status, shopify, onReconfirm, onToast, onClose }) {
+export default function OrderPanel({ conversation, messages, status, shopify, delivery, onReconfirm, onToast, onClose }) {
     // A previous order opened from the list. Lives here so the panel and
     // the phone sheet both show it in place.
     const [viewing, setViewing] = useState(null);
@@ -158,7 +159,7 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                 <PanelHeader onClose={onClose} />
                 <div className="text-[28px] leading-8 font-semibold tabular-nums">#BUT{num}</div>
                 <div className="flex flex-wrap gap-1.5">
-                    <StatusBadge status={status} />
+                    <OrderBadges status={status} delivery={delivery} />
                     {payment && <PaymentBadge type={payment} />}
                 </div>
                 {metaLine && <div className="text-[13px] leading-[18px] text-muted">{metaLine}</div>}
@@ -172,14 +173,16 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                 )}
             </div>
 
+            {delivery && DELIVERY[delivery.status] && <DeliveryCard delivery={delivery} />}
+
             {(items.length > 0 || total) && <ItemsCard items={items} total={total} />}
 
             {address && <AddressCard address={address} label="SHIP TO" copy />}
 
             <PreviousOrders shopify={shopify} conversation={conversation} order={order} onOpen={setViewing} />
 
-            <div className={`flex gap-2 ${onClose ? '' : 'flex-col'}`}>
-                {status !== 'confirmed' && status !== 'cancelled' && (
+            <div className={`flex gap-2 ${onClose ? 'flex-wrap' : 'flex-col'}`}>
+                {!showsDelivery(delivery) && status !== 'confirmed' && status !== 'cancelled' && (
                     <button
                         type="button"
                         onClick={onReconfirm}
@@ -187,6 +190,18 @@ export default function OrderPanel({ conversation, messages, status, shopify, on
                     >
                         Send reconfirm
                     </button>
+                )}
+                {delivery && (
+                    <a
+                        href={bostaUrl(delivery.tracking)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-press
+                        className={`${onClose ? 'flex-1' : ''} h-11 shrink-0 px-4 rounded-control bg-primary text-white inline-flex items-center justify-center gap-1.5 text-[15px] font-semibold hover:bg-primary-hover`}
+                    >
+                        Open in Bosta
+                        <Icon name="open_in_new" size={16} />
+                    </a>
                 )}
                 <ShopifyLink href={shopify?.url || shopifyOrderUrl(order)} grow={!onClose} />
             </div>
@@ -449,14 +464,43 @@ function ItemsCard({ items, total }) {
     );
 }
 
-function AddressCard({ address, label, copy = false }) {
+// Newest step first, like the Bosta page.
+function DeliveryCard({ delivery }) {
+    const steps = [...(delivery.steps || [])].reverse();
+    const summary = deliverySummary(delivery);
+    return (
+        <div className={CARD}>
+            <div className="flex items-center justify-between">
+                <span className={LABEL}>DELIVERY · BOSTA</span>
+                <CopyButton text={delivery.tracking} label="Copy tracking" />
+            </div>
+            {summary && <p className="text-[15px] leading-5 font-medium">{summary}</p>}
+            {steps.length > 0 && (
+                <ul className={`flex flex-col gap-2 ${summary ? 'pt-3 border-t border-line' : ''}`}>
+                    {steps.map((s) => {
+                        const d = DELIVERY[s.s];
+                        if (!d) return null;
+                        return (
+                            <li key={`${s.s}-${s.at}`} className="flex items-baseline justify-between gap-3 text-small">
+                                <span style={d.problem ? { color: d.fg } : undefined}>{d.label}</span>
+                                <span className="text-muted whitespace-nowrap tabular-nums">{dayTime(s.at)}</span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+function CopyButton({ text, label = 'Copy' }) {
     const [copied, setCopied] = useState(false);
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    const copyAddress = async () => {
+    const copy = async () => {
         try {
-            await navigator.clipboard.writeText(address);
+            await navigator.clipboard.writeText(text);
             setCopied(true);
             clearTimeout(timer.current);
             timer.current = setTimeout(() => setCopied(false), 1500);
@@ -466,25 +510,29 @@ function AddressCard({ address, label, copy = false }) {
     };
 
     return (
+        <button
+            type="button"
+            onClick={copy}
+            className="inline-flex items-center gap-1 text-[13px] font-medium hover:text-primary"
+        >
+            <Icon
+                key={copied ? 'done' : 'copy'}
+                name={copied ? 'check' : 'content_copy'}
+                size={16}
+                animate="none"
+                className={copied ? 'icon-swap text-primary' : ''}
+            />
+            {copied ? 'Copied' : label}
+        </button>
+    );
+}
+
+function AddressCard({ address, label, copy = false }) {
+    return (
         <div className="rounded-card border border-line p-4 flex flex-col gap-2">
             <div className="flex items-center justify-between">
                 <span className={LABEL}>{label}</span>
-                {copy && (
-                    <button
-                        type="button"
-                        onClick={copyAddress}
-                        className="inline-flex items-center gap-1 text-[13px] font-medium hover:text-primary"
-                    >
-                        <Icon
-                            key={copied ? 'done' : 'copy'}
-                            name={copied ? 'check' : 'content_copy'}
-                            size={16}
-                            animate="none"
-                            className={copied ? 'icon-swap text-primary' : ''}
-                        />
-                        {copied ? 'Copied' : 'Copy'}
-                    </button>
-                )}
+                {copy && <CopyButton text={address} />}
             </div>
             <p dir="auto" className="text-[15px] leading-5 font-medium text-start">
                 {address}

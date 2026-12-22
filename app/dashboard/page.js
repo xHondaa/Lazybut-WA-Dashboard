@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useOrderLinks } from '@/lib/order-links';
+import { isProblem, useDeliveries, useDelivery } from '@/lib/deliveries';
 import { authFetch, signOut } from '@/lib/auth-client';
 import { getTemplateContent } from '@/lib/templates';
 import RequireAuth from '@/components/RequireAuth';
@@ -193,6 +194,7 @@ function Dashboard() {
     }, []);
 
     const orderLinks = useOrderLinks();
+    const deliveries = useDeliveries();
 
     const allConvs = useMemo(() => {
         const known = new Set(orderConvs.map((c) => c.phone));
@@ -227,9 +229,11 @@ function Dashboard() {
             const msgs = (c.phone === selectedPhone && threadMessages.length ? threadMessages : recentByPhone[c.phone]) || [];
             const visible = msgs.filter((m) => m.message_type !== 'reaction');
             const last = visible.reduce((a, b) => (!a || messageMillis(b) > messageMillis(a) ? b : a), null);
+            const orderNum = orderNumber(c.latestOrder);
             return {
                 ...c,
-                orderNum: orderNumber(c.latestOrder),
+                orderNum,
+                delivery: (orderNum && deliveries[orderNum]) || null,
                 status: orderStatus(c.latestOrder, msgs),
                 unread: unreadCount(msgs),
                 lastAt: last ? messageMillis(last) : toMillis(c.latestOrder?.confirmation_sent_at),
@@ -238,10 +242,13 @@ function Dashboard() {
                     : null,
             };
         });
-    }, [allConvs, recentByPhone, selectedPhone, threadMessages]);
+    }, [allConvs, recentByPhone, selectedPhone, threadMessages, deliveries]);
 
     const counts = useMemo(
-        () => ({ needs_reply: rows.filter((r) => r.unread > 0).length }),
+        () => ({
+            needs_reply: rows.filter((r) => r.unread > 0).length,
+            problems: rows.filter((r) => isProblem(r.delivery)).length,
+        }),
         [rows],
     );
 
@@ -251,6 +258,7 @@ function Dashboard() {
         return rows
             .filter((r) => {
                 if (filter === 'needs_reply' && !r.unread) return false;
+                if (filter === 'problems' && !isProblem(r.delivery)) return false;
                 if (filter === 'no_order' && r.latestOrder) return false;
                 if (!s) return true;
                 return (
@@ -264,6 +272,8 @@ function Dashboard() {
 
     const selectedRowBase = rows.find((r) => r.phone === selectedPhone) || null;
     const shopifyOrder = useShopifyOrder(selectedRowBase?.orderNum || null);
+    const deliveryFull = useDelivery(selectedRowBase?.orderNum || null);
+    const delivery = deliveryFull || selectedRowBase?.delivery || null;
     const selectedRow =
         selectedRowBase && shopifyOrder?.cancelled ? { ...selectedRowBase, status: 'cancelled' } : selectedRowBase;
 
@@ -373,6 +383,7 @@ function Dashboard() {
                         messages={threadMessages}
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
+                        delivery={delivery}
                         localMessages={localByPhone[selectedConv.phone] || []}
                         onBack={() => {
                             setSelectedPhone(null);
@@ -400,6 +411,7 @@ function Dashboard() {
                         messages={threadMessages}
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
+                        delivery={delivery}
                         onReconfirm={() => openTemplates('order_reconfirm_en')}
                         onToast={showToast}
                     />
@@ -421,6 +433,7 @@ function Dashboard() {
                         messages={threadMessages}
                         status={selectedRow?.status}
                         shopify={shopifyOrder}
+                        delivery={delivery}
                         onReconfirm={() => openTemplates('order_reconfirm_en')}
                         onToast={showToast}
                         onClose={() => setOrderSheet(false)}

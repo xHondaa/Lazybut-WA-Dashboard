@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { Avatar, IconButton, OrderChip, StatusBadge } from '@/components/ui';
+import { Avatar, IconButton, OrderBadges, OrderChip } from '@/components/ui';
 import { listTime } from '@/lib/inbox';
 
 const FILTERS = [
     { id: 'all', label: 'All chats' },
     { id: 'needs_reply', label: 'Needs reply' },
+    { id: 'problems', label: 'Problems' },
     { id: 'no_order', label: 'No order' },
 ];
 
@@ -76,8 +77,8 @@ export default function InboxList({
                                 className={`h-8 px-3 shrink-0 rounded-full text-small font-medium inline-flex items-center gap-1.5 ${on ? 'bg-zinc-900 text-white' : 'bg-surface text-foreground hover:bg-zinc-200'}`}
                             >
                                 {f.label}
-                                {f.id === 'needs_reply' && counts.needs_reply > 0 && (
-                                    <span className={`trim ${on ? 'text-white/80' : 'text-muted'}`}>{counts.needs_reply}</span>
+                                {counts[f.id] > 0 && (
+                                    <span className={`trim ${on ? 'text-white/80' : 'text-muted'}`}>{counts[f.id]}</span>
                                 )}
                             </button>
                         );
@@ -130,7 +131,7 @@ function Row({ c, selected, onClick }) {
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                     <OrderChip number={c.orderNum} />
-                    <StatusBadge status={c.status} />
+                    <OrderBadges status={c.status} delivery={c.delivery} />
                 </div>
             </div>
         </button>
