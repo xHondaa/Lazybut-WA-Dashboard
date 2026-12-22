@@ -19,8 +19,9 @@ import {
     orderTotal,
     templateTitle,
 } from '@/lib/inbox';
+import { savedForms } from '@/lib/phone';
 
-// Loads every message for one phone number, with or without "+".
+// Loads every message for one phone number, in every form it was saved.
 export function useThreadMessages(phone) {
     const [messages, setMessages] = useState([]);
 
@@ -43,12 +44,8 @@ export function useThreadMessages(phone) {
                 },
                 (err) => console.error('Message listener failed:', err),
             );
-        const a = listen(phone);
-        const b = listen(`+${phone}`);
-        return () => {
-            a();
-            b();
-        };
+        const stops = savedForms(phone).map(listen);
+        return () => stops.forEach((stop) => stop());
     }, [phone]);
 
     return messages;
