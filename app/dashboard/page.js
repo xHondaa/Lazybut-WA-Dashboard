@@ -16,7 +16,7 @@ import TemplatePicker, { BUILT_IN_TEMPLATES } from '@/components/TemplatePicker'
 import Icon from '@/components/Icon';
 import Overlay from '@/components/Overlay';
 import { Toast } from '@/components/ui';
-import { messageMillis, orderNumber, orderStatus, previewText, templateTitle, toMillis, unreadCount } from '@/lib/inbox';
+import { lastWrittenMessage, messageMillis, orderNumber, orderStatus, previewText, templateTitle, toMillis, unreadCount } from '@/lib/inbox';
 
 export default function DashboardPage() {
     return (
@@ -230,6 +230,7 @@ function Dashboard() {
             const msgs = (c.phone === selectedPhone && threadMessages.length ? threadMessages : recentByPhone[c.phone]) || [];
             const visible = msgs.filter((m) => m.message_type !== 'reaction');
             const last = visible.reduce((a, b) => (!a || messageMillis(b) > messageMillis(a) ? b : a), null);
+            const written = lastWrittenMessage(msgs);
             const orderNum = orderNumber(c.latestOrder);
             return {
                 ...c,
@@ -240,6 +241,9 @@ function Dashboard() {
                 lastAt: last ? messageMillis(last) : toMillis(c.latestOrder?.confirmation_sent_at),
                 lastMessage: last
                     ? { text: previewText(last), direction: last.direction, status: last.status }
+                    : null,
+                written: written
+                    ? { text: previewText(written), direction: 'inbound', at: messageMillis(written) }
                     : null,
             };
         });
@@ -258,6 +262,7 @@ function Dashboard() {
         const digits = s.replace(/\D/g, '');
         return rows
             .filter((r) => {
+                if (filter === 'wrote' && !r.written) return false;
                 if (filter === 'needs_reply' && !r.unread) return false;
                 if (filter === 'problems' && !isProblem(r.delivery)) return false;
                 if (filter === 'no_order' && r.latestOrder) return false;
@@ -268,6 +273,8 @@ function Dashboard() {
                     (digits && r.orders.some((o) => String(orderNumber(o) || '').includes(digits)))
                 );
             })
+            // "Wrote to us" shows what the customer wrote, not the bot's reply after it.
+            .map((r) => (filter === 'wrote' ? { ...r, lastMessage: r.written, lastAt: r.written.at } : r))
             .sort((a, b) => b.lastAt - a.lastAt);
     }, [rows, search, filter]);
 

@@ -7,6 +7,7 @@ import { listTime } from '@/lib/inbox';
 
 const FILTERS = [
     { id: 'all', label: 'All chats' },
+    { id: 'wrote', label: 'Wrote to us' },
     { id: 'needs_reply', label: 'Needs reply' },
     { id: 'problems', label: 'Problems' },
     { id: 'no_order', label: 'No order' },
